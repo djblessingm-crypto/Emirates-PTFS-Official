@@ -60,8 +60,7 @@ section{padding:95px 0}.section-head{display:flex;justify-content:space-between;
 <script>
 const menu=document.getElementById('menu'),links=document.getElementById('navlinks');menu.addEventListener('click',()=>links.classList.toggle('open'));links.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>links.classList.remove('open')));
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.style.display='none',3800)}
-document.getElementById('bookform').addEventListener('submit',e=>{e.preventDefault();const data={pilot:document.getElementById('pilotname').value,date:document.getElementById('flightdate').value,from:document.getElementById('origin').value,to:document.getElementById('destination').value,aircraft:document.getElementById('aircraft').value};toast('Demo request prepared for '+data.pilot+' · No booking was sent or saved.');});
-document.getElementById('loginform').addEventListener('submit',e=>{e.preventDefault();toast('Pilot portal preview only — real login is not connected yet.');});
+// Booking and staff sign-in are handled on their dedicated pages.
 </script>
 </body>
 </html>
