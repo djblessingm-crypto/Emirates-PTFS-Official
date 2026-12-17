@@ -1,0 +1,13 @@
+{
+  "name": "etihad-ptfs-staff-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Private staff authentication API for Etihad Airways PTFS",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
