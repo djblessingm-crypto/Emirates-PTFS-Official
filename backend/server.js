@@ -29,14 +29,14 @@ const server=http.createServer(async(req,res)=>{
   if(!matched||!roles[matched])return send(res,401,{error:"That access password was not recognised."},cors);
   const token=crypto.randomBytes(32).toString("base64url");sessions.set(token,{role:matched,expires:Date.now()+SESSION_TTL});
   const secure=process.env.NODE_ENV==="production"?"; Secure":"";
-  res.setHeader("Set-Cookie","etihad_session="+token+"; HttpOnly; SameSite=Lax; Path=/; Max-Age=28800"+secure);
+  res.setHeader("Set-Cookie","etihad_session="+token+"; HttpOnly; SameSite=None; Path=/; Max-Age=28800"+secure);
   return send(res,200,{role:matched,roleLabel:roles[matched].label,links:roles[matched].links},cors)
  }
  if(req.url==="/api/me"&&req.method==="GET"){
   const token=cookies(req).etihad_session,s=sessions.get(token);if(!s||s.expires<Date.now()){if(token)sessions.delete(token);return send(res,401,{error:"Not signed in."},cors)}
   const role=roles[s.role];return send(res,200,{role:s.role,roleLabel:role.label,links:role.links},cors)
  }
- if(req.url==="/api/logout"&&req.method==="POST"){const token=cookies(req).etihad_session;if(token)sessions.delete(token);res.setHeader("Set-Cookie","etihad_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0");return send(res,200,{ok:true},cors)}
+ if(req.url==="/api/logout"&&req.method==="POST"){const token=cookies(req).etihad_session;if(token)sessions.delete(token);res.setHeader("Set-Cookie","etihad_session=; HttpOnly; SameSite=None; Path=/; Max-Age=0; Secure");return send(res,200,{ok:true},cors)}
  return send(res,404,{error:"Not found."},cors)
 });
 setInterval(()=>{const now=Date.now();for(const [k,s] of sessions)if(s.expires<now)sessions.delete(k);for(const [k,a] of attempts)if(a.until<now)attempts.delete(k)},60000).unref();
