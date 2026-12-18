@@ -1,43 +1,256 @@
 "use strict";
-// Etihad Airways PTFS private staff API. Node.js 20+. Secrets belong in host environment variables only.
-const http=require("node:http"),crypto=require("node:crypto");
-const PORT=Number(process.env.PORT||3000),ORIGIN=process.env.ALLOWED_ORIGIN||"",SESSION_TTL=8*60*60*1000;
-const sessions=new Map(),attempts=new Map();
-const roles={
- "chief executive officer":{label:"Chief Executive Officer",links:[{label:"Team directory",href:"/team.html"}]},
- "founder":{label:"Founder",links:[{label:"Team directory",href:"/team.html"}]},
- "staff":{label:"Staff",links:[{label:"Team directory",href:"/team.html"}]},
- "vchm":{label:"VCHM",links:[{label:"Team directory",href:"/team.html"}]},
- "hr":{label:"Human Resources",links:[{label:"Team directory",href:"/team.html"}]}
+// Etihad Airways PTFS website and private staff API.
+// Password hashes must remain in Render environment variables.
+const http = require("node:http");
+const crypto = require("node:crypto");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const PORT = Number(process.env.PORT || 3000);
+const ORIGIN = (process.env.ALLOWED_ORIGIN || "").replace(/\/$/, "");
+const SESSION_TTL = 8 * 60 * 60 * 1000;
+const SITE_ROOT = path.resolve(__dirname, "..");
+const sessions = new Map();
+const attempts = new Map();
+
+const roles = {
+  "chief executive officer": { label: "Chief Executive Officer", links: [{ label: "Team directory", href: "/team.html" }] },
+  founder: { label: "Founder", links: [{ label: "Team directory", href: "/team.html" }] },
+  staff: { label: "Staff", links: [{ label: "Team directory", href: "/team.html" }] },
+  vchm: { label: "VCHM", links: [{ label: "Team directory", href: "/team.html" }] },
+  hr: { label: "Human Resources", links: [{ label: "Team directory", href: "/team.html" }] }
 };
-function send(res,status,data,headers={}){res.writeHead(status,{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer",...headers});res.end(JSON.stringify(data))}
-function cookies(req){return Object.fromEntries((req.headers.cookie||"").split(";").map(x=>x.trim().split("=")).filter(x=>x.length===2))}
-function hashes(){try{return JSON.parse(process.env.STAFF_PASSWORD_HASHES||"{}")}catch{return {}}}
-function verify(password,stored){if(typeof stored!=="string")return false;const [salt,hash]=stored.split(":");if(!salt||!hash)return false;const expected=Buffer.from(hash,"hex"),actual=crypto.scryptSync(password,salt,expected.length);return expected.length===actual.length&&crypto.timingSafeEqual(expected,actual)}
-function limited(ip){const now=Date.now(),entry=attempts.get(ip)||{count:0,until:now+600000};if(now>entry.until){entry.count=0;entry.until=now+600000}entry.count++;attempts.set(ip,entry);return entry.count<=8}
-function body(req){return new Promise((resolve,reject)=>{let data="";req.on("data",c=>{data+=c;if(data.length>4096){reject(new Error("large"));req.destroy()}});req.on("end",()=>{try{resolve(JSON.parse(data||"{}"))}catch{reject(new Error("json"))}});req.on("error",reject)})}
-const server=http.createServer(async(req,res)=>{
- const origin=req.headers.origin;if(ORIGIN&&origin&&origin!==ORIGIN)return send(res,403,{error:"Origin not allowed."});
- const cors=ORIGIN?{"Access-Control-Allow-Origin":ORIGIN,"Access-Control-Allow-Credentials":"true","Vary":"Origin"}:{};
- if(req.method==="OPTIONS"){res.writeHead(204,{...cors,"Access-Control-Allow-Headers":"Content-Type","Access-Control-Allow-Methods":"GET,POST,OPTIONS"});return res.end()}
- if(req.url==="/api/health"&&req.method==="GET")return send(res,200,{status:"online",service:"Etihad staff API"},cors);
- if(req.url==="/api/login"&&req.method==="POST"){
-  const ip=req.socket.remoteAddress||"unknown";if(!limited(ip))return send(res,429,{error:"Too many attempts. Please wait before trying again."},cors);
-  let input;try{input=await body(req)}catch{return send(res,400,{error:"Invalid request."},cors)}
-  if(typeof input.password!=="string"||input.password.length<8||input.password.length>120)return send(res,400,{error:"Enter your assigned password."},cors);
-  let matched=null;for(const [role,record] of Object.entries(hashes()))if(verify(input.password,record))matched=role;
-  if(!matched||!roles[matched])return send(res,401,{error:"That access password was not recognised."},cors);
-  const token=crypto.randomBytes(32).toString("base64url");sessions.set(token,{role:matched,expires:Date.now()+SESSION_TTL});
-  const secure=process.env.NODE_ENV==="production"?"; Secure":"";
-  res.setHeader("Set-Cookie","etihad_session="+token+"; HttpOnly; SameSite=None; Path=/; Max-Age=28800"+secure);
-  return send(res,200,{role:matched,roleLabel:roles[matched].label,links:roles[matched].links},cors)
- }
- if(req.url==="/api/me"&&req.method==="GET"){
-  const token=cookies(req).etihad_session,s=sessions.get(token);if(!s||s.expires<Date.now()){if(token)sessions.delete(token);return send(res,401,{error:"Not signed in."},cors)}
-  const role=roles[s.role];return send(res,200,{role:s.role,roleLabel:role.label,links:role.links},cors)
- }
- if(req.url==="/api/logout"&&req.method==="POST"){const token=cookies(req).etihad_session;if(token)sessions.delete(token);res.setHeader("Set-Cookie","etihad_session=; HttpOnly; SameSite=None; Path=/; Max-Age=0; Secure");return send(res,200,{ok:true},cors)}
- return send(res,404,{error:"Not found."},cors)
+
+const mimeTypes = {
+  ".html": "text/html; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+  ".ico": "image/x-icon",
+  ".mp4": "video/mp4",
+  ".webm": "video/webm",
+  ".woff": "font/woff",
+  ".woff2": "font/woff2",
+  ".ttf": "font/ttf"
+};
+
+function sendJson(res, status, data, headers = {}) {
+  res.writeHead(status, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "X-Frame-Options": "SAMEORIGIN",
+    ...headers
+  });
+  res.end(JSON.stringify(data));
+}
+
+function getCookies(req) {
+  return Object.fromEntries((req.headers.cookie || "")
+    .split(";")
+    .map(part => part.trim().split("="))
+    .filter(parts => parts.length === 2));
+}
+
+function getHashes() {
+  try { return JSON.parse(process.env.STAFF_PASSWORD_HASHES || "{}"); }
+  catch { return {}; }
+}
+
+function verifyPassword(password, stored) {
+  if (typeof stored !== "string") return false;
+  const [salt, hash] = stored.split(":");
+  if (!salt || !hash || !/^[a-f0-9]+$/i.test(hash)) return false;
+  const expected = Buffer.from(hash, "hex");
+  if (!expected.length) return false;
+  const actual = crypto.scryptSync(password, salt, expected.length);
+  return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
+}
+
+function isRateLimited(ip) {
+  const now = Date.now();
+  let entry = attempts.get(ip);
+  if (!entry || now > entry.until) entry = { count: 0, until: now + 10 * 60 * 1000 };
+  entry.count += 1;
+  attempts.set(ip, entry);
+  return entry.count > 8;
+}
+
+function readJsonBody(req) {
+  return new Promise((resolve, reject) => {
+    let data = "";
+    req.on("data", chunk => {
+      data += chunk;
+      if (data.length > 4096) {
+        reject(new Error("Request too large"));
+        req.destroy();
+      }
+    });
+    req.on("end", () => {
+      try { resolve(JSON.parse(data || "{}")); }
+      catch { reject(new Error("Invalid JSON")); }
+    });
+    req.on("error", reject);
+  });
+}
+
+function serveWebsite(req, res, pathname) {
+  let decoded;
+  try { decoded = decodeURIComponent(pathname); }
+  catch { return sendJson(res, 400, { error: "Invalid path." }); }
+
+  if (decoded.includes("\\") || decoded.split("/").some(part => part === "..")) {
+    return sendJson(res, 400, { error: "Invalid path." });
+  }
+
+  const relativePath = decoded === "/" ? "index.html" : decoded.replace(/^\/+/, "");
+  const filePath = path.resolve(SITE_ROOT, relativePath);
+
+  if (!filePath.startsWith(SITE_ROOT + path.sep) || filePath.startsWith(path.join(SITE_ROOT, "backend") + path.sep)) {
+    return sendJson(res, 404, { error: "Not found." });
+  }
+
+  fs.stat(filePath, (statError, stat) => {
+    if (statError || !stat.isFile()) return sendJson(res, 404, { error: "Page not found." });
+
+    const headers = {
+      "Content-Type": mimeTypes[path.extname(filePath).toLowerCase()] || "application/octet-stream",
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "strict-origin-when-cross-origin",
+      "X-Frame-Options": "SAMEORIGIN",
+      "Cache-Control": path.extname(filePath).toLowerCase() === ".html" ? "no-cache" : "public, max-age=3600"
+    };
+    res.writeHead(200, headers);
+    if (req.method === "HEAD") return res.end();
+
+    const stream = fs.createReadStream(filePath);
+    stream.on("error", () => {
+      if (!res.headersSent) sendJson(res, 500, { error: "Unable to load this page." });
+      else res.destroy();
+    });
+    stream.pipe(res);
+  });
+}
+
+const server = http.createServer(async (req, res) => {
+  const requestUrl = new URL(req.url, "http://localhost");
+  const pathname = requestUrl.pathname;
+  const origin = req.headers.origin;
+
+  if (ORIGIN && origin && origin !== ORIGIN) {
+    return sendJson(res, 403, { error: "Origin not allowed." });
+  }
+
+  const corsHeaders = ORIGIN ? {
+    "Access-Control-Allow-Origin": ORIGIN,
+    "Access-Control-Allow-Credentials": "true",
+    "Vary": "Origin"
+  } : {};
+
+  if (req.method === "OPTIONS") {
+    res.writeHead(204, {
+      ...corsHeaders,
+      "Access-Control-Allow-Headers": "Content-Type",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS"
+    });
+    return res.end();
+  }
+
+  if (pathname === "/api/health" && req.method === "GET") {
+    return sendJson(res, 200, { status: "online", service: "Etihad website and staff API" }, corsHeaders);
+  }
+
+  if (pathname === "/api/login" && req.method === "POST") {
+    const ip = req.socket.remoteAddress || "unknown";
+    if (isRateLimited(ip)) {
+      return sendJson(res, 429, { error: "Too many attempts. Please wait before trying again." }, corsHeaders);
+    }
+
+    let input;
+    try { input = await readJsonBody(req); }
+    catch { return sendJson(res, 400, { error: "Invalid request." }, corsHeaders); }
+
+    if (typeof input.password !== "string" || input.password.length < 8 || input.password.length > 120) {
+      return sendJson(res, 400, { error: "Enter your assigned password." }, corsHeaders);
+    }
+
+    let matchedRole = null;
+    for (const [role, record] of Object.entries(getHashes())) {
+      if (verifyPassword(input.password, record)) matchedRole = role;
+    }
+
+    if (!matchedRole || !roles[matchedRole]) {
+      return sendJson(res, 401, { error: "That access password was not recognised." }, corsHeaders);
+    }
+
+    const token = crypto.randomBytes(32).toString("base64url");
+    sessions.set(token, { role: matchedRole, expires: Date.now() + SESSION_TTL });
+    res.setHeader("Set-Cookie", [
+      "etihad_session=" + token,
+      "HttpOnly",
+      "SameSite=Lax",
+      "Path=/",
+      "Max-Age=28800",
+      "Secure"
+    ].join("; "));
+
+    const roleInfo = roles[matchedRole];
+    return sendJson(res, 200, {
+      role: matchedRole,
+      roleLabel: roleInfo.label,
+      links: roleInfo.links
+    }, corsHeaders);
+  }
+
+  if (pathname === "/api/me" && req.method === "GET") {
+    const token = getCookies(req).etihad_session;
+    const session = sessions.get(token);
+    if (!session || session.expires < Date.now()) {
+      if (token) sessions.delete(token);
+      return sendJson(res, 401, { error: "Not signed in." }, corsHeaders);
+    }
+    const roleInfo = roles[session.role];
+    return sendJson(res, 200, {
+      role: session.role,
+      roleLabel: roleInfo.label,
+      links: roleInfo.links
+    }, corsHeaders);
+  }
+
+  if (pathname === "/api/logout" && req.method === "POST") {
+    const token = getCookies(req).etihad_session;
+    if (token) sessions.delete(token);
+    res.setHeader("Set-Cookie", "etihad_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0; Secure");
+    return sendJson(res, 200, { ok: true }, corsHeaders);
+  }
+
+  if (pathname.startsWith("/api/")) {
+    return sendJson(res, 404, { error: "API route not found." }, corsHeaders);
+  }
+
+  if (req.method === "GET" || req.method === "HEAD") {
+    return serveWebsite(req, res, pathname);
+  }
+
+  return sendJson(res, 404, { error: "Not found." }, corsHeaders);
 });
-setInterval(()=>{const now=Date.now();for(const [k,s] of sessions)if(s.expires<now)sessions.delete(k);for(const [k,a] of attempts)if(a.until<now)attempts.delete(k)},60000).unref();
-server.listen(PORT,()=>console.log("Etihad staff API listening on port "+PORT));
+
+setInterval(() => {
+  const now = Date.now();
+  for (const [token, session] of sessions) {
+    if (session.expires < now) sessions.delete(token);
+  }
+  for (const [ip, attempt] of attempts) {
+    if (attempt.until < now) attempts.delete(ip);
+  }
+}, 60000).unref();
+
+server.listen(PORT, () => {
+  console.log("Etihad website and staff API listening on port " + PORT);
+});
