@@ -2,14 +2,13 @@ services:
   - type: web
     name: etihad-ptfs-staff-api
     runtime: node
-    rootDir: backend
-    buildCommand: npm install
-    startCommand: npm start
+    buildCommand: npm --prefix backend install
+    startCommand: npm --prefix backend start
     healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
         value: production
       - key: ALLOWED_ORIGIN
-        value: https://djblessingm-crypto.github.io
+        value: https://etihad-airways-ptfs.onrender.com
       - key: STAFF_PASSWORD_HASHES
         sync: false
