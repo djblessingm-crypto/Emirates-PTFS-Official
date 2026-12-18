@@ -143,7 +143,9 @@ const server = http.createServer(async (req, res) => {
   const pathname = requestUrl.pathname;
   const origin = req.headers.origin;
 
-  if (ORIGIN && origin && origin !== ORIGIN) {
+  const forwardedProto = String(req.headers["x-forwarded-proto"] || "https").split(",")[0].trim();
+  const sameOrigin = Boolean(origin && req.headers.host && origin === forwardedProto + "://" + req.headers.host);
+  if (ORIGIN && origin && origin !== ORIGIN && !sameOrigin) {
     return sendJson(res, 403, { error: "Origin not allowed." });
   }
 
