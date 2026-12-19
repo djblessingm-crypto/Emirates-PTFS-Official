@@ -253,6 +253,6 @@ setInterval(() => {
   }
 }, 60000).unref();
 
-server.listen(PORT, () => {
+server.on("error", error => {\n  console.error("Etihad server failed to bind:", error);\n  process.exit(1);\n});\n\nserver.listen(PORT, "0.0.0.0", () => {
   console.log("Etihad website and staff API listening on port " + PORT);
 });
