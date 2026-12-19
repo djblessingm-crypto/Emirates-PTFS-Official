@@ -117,7 +117,22 @@ function serveWebsite(req, res, pathname) {
   }
 
   fs.stat(filePath, (statError, stat) => {
-    if (statError || !stat.isFile()) return sendJson(res, 404, { error: "Page not found." });
+    if (statError || !stat.isFile()) {
+      const notFoundPath = path.join(SITE_ROOT, "404.html");
+      fs.readFile(notFoundPath, "utf8", (notFoundError, page) => {
+        if (notFoundError) return sendJson(res, 404, { error: "Page not found." });
+        res.writeHead(404, {
+          "Content-Type": "text/html; charset=utf-8",
+          "Cache-Control": "no-cache",
+          "X-Content-Type-Options": "nosniff",
+          "Referrer-Policy": "strict-origin-when-cross-origin",
+          "X-Frame-Options": "SAMEORIGIN"
+        });
+        if (req.method === "HEAD") return res.end();
+        res.end(page);
+      });
+      return;
+    }
 
     const headers = {
       "Content-Type": mimeTypes[path.extname(filePath).toLowerCase()] || "application/octet-stream",
