@@ -256,6 +256,40 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (req.method === "GET" || req.method === "HEAD") {
+    // Protect staff dashboard HTML before it is sent to the browser.
+    const dashboardRoles = {
+      "/ceo-dashboard.html": "chief executive officer",
+      "/founder-dashboard.html": "founder",
+      "/staff-dashboard.html": "staff",
+      "/vchm-dashboard.html": "vchm",
+      "/hr-dashboard.html": "hr"
+    };
+    const requiredRole = dashboardRoles[pathname];
+    if (requiredRole) {
+      const token = getCookies(req).etihad_session;
+      const session = sessions.get(token);
+      if (!session || session.expires < Date.now()) {
+        if (token) sessions.delete(token);
+        res.writeHead(302, {
+          Location: "/staff-login.html",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff"
+        });
+        return res.end();
+      }
+
+      // HR & Web Owner has owner-level access to every staff dashboard.
+      if (session.role !== requiredRole && session.role !== "hr") {
+        const ownDashboard = roles[session.role]?.dashboard || "/staff-login.html";
+        res.writeHead(302, {
+          Location: ownDashboard,
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff"
+        });
+        return res.end();
+      }
+    }
+
     return serveWebsite(req, res, pathname);
   }
 
