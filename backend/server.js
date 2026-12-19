@@ -63,6 +63,50 @@ function getHashes() {
   catch { return {}; }
 }
 
+function supabaseConfig() {
+  const url = String(process.env.SUPABASE_URL || "").replace(/\/$/, "");
+  const key = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+  return url && key ? { url, key } : null;
+}
+async function supabaseRequest(pathname, options = {}) {
+  const config = supabaseConfig();
+  if (!config) throw new Error("Supabase server credentials are not configured.");
+  const response = await fetch(config.url + "/rest/v1/" + pathname, {
+    ...options,
+    headers: { apikey: config.key, Authorization: "Bearer " + config.key, "Content-Type": "application/json", ...options.headers }
+  });
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    console.error("Supabase session storage error:", response.status, detail.slice(0, 500));
+    throw new Error("Secure session storage is temporarily unavailable.");
+  }
+  return response;
+}
+function hashSessionToken(token) {
+  return crypto.createHash("sha256").update(token).digest("hex");
+}
+async function createSession(token, role, expires) {
+  if (!supabaseConfig()) { sessions.set(token, { role, expires }); return; }
+  await supabaseRequest("staff_sessions", {
+    method: "POST", headers: { Prefer: "return=minimal" },
+    body: JSON.stringify({ token_hash: hashSessionToken(token), role, expires_at: new Date(expires).toISOString() })
+  });
+}
+async function readSession(token) {
+  if (!token) return null;
+  if (!supabaseConfig()) return sessions.get(token) || null;
+  const query = "staff_sessions?token_hash=eq." + hashSessionToken(token) + "&select=role,expires_at&limit=1";
+  const response = await supabaseRequest(query, { method: "GET" });
+  const rows = await response.json();
+  if (!Array.isArray(rows) || !rows[0]) return null;
+  return { role: rows[0].role, expires: Date.parse(rows[0].expires_at) };
+}
+async function deleteSession(token) {
+  if (!token) return;
+  if (!supabaseConfig()) { sessions.delete(token); return; }
+  await supabaseRequest("staff_sessions?token_hash=eq." + hashSessionToken(token), { method: "DELETE" });
+}
+
 function verifyPassword(password, stored) {
   if (typeof stored !== "string") return false;
   const [salt, hash] = stored.split(":");
@@ -207,7 +251,11 @@ const server = http.createServer(async (req, res) => {
     }
 
     const token = crypto.randomBytes(32).toString("base64url");
-    sessions.set(token, { role: matchedRole, expires: Date.now() + SESSION_TTL });
+    try {
+      await createSession(token, matchedRole, Date.now() + SESSION_TTL);
+    } catch {
+      return sendJson(res, 503, { error: "Secure sign-in is temporarily unavailable. Please try again later." }, corsHeaders);
+    }
     res.setHeader("Set-Cookie", [
       "etihad_session=" + token,
       "HttpOnly",
@@ -229,9 +277,11 @@ const server = http.createServer(async (req, res) => {
 
   if (pathname === "/api/me" && req.method === "GET") {
     const token = getCookies(req).etihad_session;
-    const session = sessions.get(token);
+    let session;
+    try { session = await readSession(token); }
+    catch { return sendJson(res, 503, { error: "Secure session verification is temporarily unavailable." }, corsHeaders); }
     if (!session || session.expires < Date.now()) {
-      if (token) sessions.delete(token);
+      if (token) { try { await deleteSession(token); } catch {} }
       return sendJson(res, 401, { error: "Not signed in." }, corsHeaders);
     }
     const roleInfo = roles[session.role];
@@ -246,7 +296,7 @@ const server = http.createServer(async (req, res) => {
 
   if (pathname === "/api/logout" && req.method === "POST") {
     const token = getCookies(req).etihad_session;
-    if (token) sessions.delete(token);
+    if (token) { try { await deleteSession(token); } catch { return sendJson(res, 503, { error: "Unable to end the secure session. Please try again." }, corsHeaders); } }
     res.setHeader("Set-Cookie", "etihad_session=; HttpOnly; SameSite=None; Path=/; Max-Age=0; Secure");
     return sendJson(res, 200, { ok: true }, corsHeaders);
   }
@@ -267,9 +317,11 @@ const server = http.createServer(async (req, res) => {
     const requiredRole = dashboardRoles[pathname];
     if (requiredRole) {
       const token = getCookies(req).etihad_session;
-      const session = sessions.get(token);
+      let session;
+      try { session = await readSession(token); }
+      catch { return sendJson(res, 503, { error: "Secure session verification is temporarily unavailable." }); }
       if (!session || session.expires < Date.now()) {
-        if (token) sessions.delete(token);
+        if (token) { try { await deleteSession(token); } catch {} }
         res.writeHead(302, {
           Location: "/staff-login.html",
           "Cache-Control": "no-store",
