@@ -196,7 +196,7 @@ const server = http.createServer(async (req, res) => {
     res.setHeader("Set-Cookie", [
       "etihad_session=" + token,
       "HttpOnly",
-      "SameSite=Lax",
+      "SameSite=None",
       "Path=/",
       "Max-Age=28800",
       "Secure"
@@ -230,7 +230,7 @@ const server = http.createServer(async (req, res) => {
   if (pathname === "/api/logout" && req.method === "POST") {
     const token = getCookies(req).etihad_session;
     if (token) sessions.delete(token);
-    res.setHeader("Set-Cookie", "etihad_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0; Secure");
+    res.setHeader("Set-Cookie", "etihad_session=; HttpOnly; SameSite=None; Path=/; Max-Age=0; Secure");
     return sendJson(res, 200, { ok: true }, corsHeaders);
   }
 
