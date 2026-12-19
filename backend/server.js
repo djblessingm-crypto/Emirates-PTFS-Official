@@ -14,11 +14,11 @@ const sessions = new Map();
 const attempts = new Map();
 
 const roles = {
-  "chief executive officer": { label: "Chief Executive Officer", links: [{ label: "Team directory", href: "/team.html" }] },
-  founder: { label: "Founder", links: [{ label: "Team directory", href: "/team.html" }] },
-  staff: { label: "Staff", links: [{ label: "Team directory", href: "/team.html" }] },
-  vchm: { label: "VCHM", links: [{ label: "Team directory", href: "/team.html" }] },
-  hr: { label: "Human Resources", links: [{ label: "Team directory", href: "/team.html" }] }
+  "chief executive officer": { label: "Chief Executive Officer", dashboard: "/ceo-dashboard.html", links: [{ label: "CEO Dashboard", href: "/ceo-dashboard.html" }] },
+  founder: { label: "Founder", dashboard: "/founder-dashboard.html", links: [{ label: "Founder Dashboard", href: "/founder-dashboard.html" }] },
+  staff: { label: "Staff", dashboard: "/staff-dashboard.html", links: [{ label: "Staff Page", href: "/staff-dashboard.html" }] },
+  vchm: { label: "VCHM", dashboard: "/vchm-dashboard.html", links: [{ label: "VCHM Dashboard", href: "/vchm-dashboard.html" }] },
+  hr: { label: "HR & Web Owner", dashboard: "/hr-dashboard.html", fullControl: true, links: [{ label: "HR & Web Owner Dashboard", href: "/hr-dashboard.html" }] }
 };
 
 const mimeTypes = {
@@ -206,6 +206,8 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, {
       role: matchedRole,
       roleLabel: roleInfo.label,
+      dashboard: roleInfo.dashboard,
+      fullControl: Boolean(roleInfo.fullControl),
       links: roleInfo.links
     }, corsHeaders);
   }
