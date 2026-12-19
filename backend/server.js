@@ -73,7 +73,7 @@ async function supabaseRequest(pathname, options = {}) {
   if (!config) throw new Error("Supabase server credentials are not configured.");
   const response = await fetch(config.url + "/rest/v1/" + pathname, {
     ...options,
-    headers: { apikey: config.key, Authorization: "Bearer " + config.key, "Content-Type": "application/json", ...options.headers }
+    headers: { apikey: config.key, "Content-Type": "application/json", ...options.headers }
   });
   if (!response.ok) {
     const detail = await response.text().catch(() => "");
