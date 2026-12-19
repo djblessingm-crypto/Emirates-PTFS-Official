@@ -238,6 +238,8 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, {
       role: session.role,
       roleLabel: roleInfo.label,
+      dashboard: roleInfo.dashboard,
+      fullControl: Boolean(roleInfo.fullControl),
       links: roleInfo.links
     }, corsHeaders);
   }
