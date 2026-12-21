@@ -126,22 +126,25 @@ function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t
  const percent=document.getElementById('loader-percent');
  const status=document.getElementById('loader-status');
  if(!screen||!bar||!percent)return;
- let value=0,finished=false;
+ let value=0,finished=false,loadComplete=(document.readyState==='complete');
+ const startedAt=Date.now();
  const timer=setInterval(function(){
    if(finished)return;
    value=Math.min(value+Math.max(1,Math.round((94-value)*.075)),94);
    bar.style.width=value+'%';percent.textContent=value+'%';
    if(value>65&&status)status.textContent='Almost ready';
  },110);
- function hideLoader(){
-   if(finished)return;finished=true;clearInterval(timer);
+ function tryFinish(){
+   if(finished||!loadComplete||Date.now()-startedAt<10000)return;
+   finished=true;clearInterval(timer);
    value=100;bar.style.width='100%';percent.textContent='100%';
    if(status)status.textContent='Welcome aboard';
    setTimeout(function(){screen.classList.add('loader-hidden');setTimeout(function(){screen.remove()},750)},180);
  }
- if(document.readyState==='complete')hideLoader();
- else window.addEventListener('load',hideLoader,{once:true});
- setTimeout(hideLoader,9000);
+ if(!loadComplete)window.addEventListener('load',function(){loadComplete=true;tryFinish()},{once:true});
+ setTimeout(tryFinish,10000);
+ // Emergency fallback only if the page's load event never fires.
+ setTimeout(function(){loadComplete=true;tryFinish()},20000);
 })();
 </script>
 </body>
