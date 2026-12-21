@@ -301,6 +301,16 @@ const server = http.createServer(async (req, res) => {
   }
 
 
+  if (pathname === "/api/flight-media" && req.method === "GET") {
+    try {
+      const response = await supabaseRequest("flight_media?select=id,title,media_url,caption,media_type,posted_by_role,created_at&order=created_at.desc&limit=60");
+      return sendJson(res, 200, { items: await response.json() }, corsHeaders);
+    } catch (error) {
+      console.error("Public flight media load failed:", error.message);
+      return sendJson(res, 503, { error: "Flight media is temporarily unavailable." }, corsHeaders);
+    }
+  }
+
   if (pathname === "/api/dashboard-data" && req.method === "GET") {
     const session = await requireApiSession(req, res, corsHeaders);
     if (!session) return;
@@ -312,12 +322,13 @@ const server = http.createServer(async (req, res) => {
       const reportFilter = role === "staff"
         ? "submitted_by_role=eq.staff&select=*&order=created_at.desc&limit=40"
         : "select=*&order=created_at.desc&limit=60";
-      const [announcements, tasks, reports] = await Promise.all([
+      const [announcements, tasks, reports, flightMedia] = await Promise.all([
         supabaseRequest("announcements?select=*&order=created_at.desc&limit=30").then(r => r.json()),
         supabaseRequest("tasks?" + taskFilter).then(r => r.json()),
-        supabaseRequest("reports?" + reportFilter).then(r => r.json())
+        supabaseRequest("reports?" + reportFilter).then(r => r.json()),
+        supabaseRequest("flight_media?select=id,title,media_url,caption,media_type,posted_by_role,created_at&order=created_at.desc&limit=60").then(r => r.json())
       ]);
-      return sendJson(res, 200, { announcements, tasks, reports, permissions: {
+      return sendJson(res, 200, { announcements, tasks, reports, flightMedia, permissions: {
         manageTasks: canManageTasks(role), postAnnouncements: canPostAnnouncements(role),
         reviewReports: canReviewReports(role), fullControl: role === "hr"
       } }, corsHeaders);
@@ -353,6 +364,19 @@ const server = http.createServer(async (req, res) => {
       if (!rows.length) return sendJson(res, 404, { error: "Task not found or not assigned to your role." }, corsHeaders);
       return sendJson(res, 200, { task: rows[0] }, corsHeaders);
     } catch (error) { console.error("Task update failed:", error.message); return sendJson(res, 503, { error: "Could not update the task." }, corsHeaders); }
+  }
+
+  if (pathname === "/api/flight-media" && req.method === "POST") {
+    const session = await requireApiSession(req, res, corsHeaders);
+    if (!session) return;
+    let input; try { input = await readJsonBody(req); } catch { return sendJson(res, 400, { error: "Invalid request." }, corsHeaders); }
+    const title = String(input.title || "").trim(), mediaUrl = String(input.url || "").trim(), caption = String(input.caption || "").trim(), mediaType = String(input.mediaType || "");
+    let parsedUrl; try { parsedUrl = new URL(mediaUrl); } catch { return sendJson(res, 400, { error: "Enter a valid public media URL." }, corsHeaders); }
+    if (!title || title.length > 100 || caption.length > 500 || mediaUrl.length > 1500 || parsedUrl.protocol !== "https:" || !["image", "video", "link"].includes(mediaType)) return sendJson(res, 400, { error: "Check the title, HTTPS media URL, caption and media type." }, corsHeaders);
+    try {
+      const response = await supabaseRequest("flight_media", { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify({ title, media_url: mediaUrl, caption, media_type: mediaType, posted_by_role: session.role }) });
+      return sendJson(res, 201, { item: (await response.json())[0] }, corsHeaders);
+    } catch (error) { console.error("Flight media publish failed:", error.message); return sendJson(res, 503, { error: "Could not publish flight media. Check the flight_media table setup." }, corsHeaders); }
   }
 
   if (pathname === "/api/reports" && req.method === "POST") {
@@ -399,6 +423,11 @@ const server = http.createServer(async (req, res) => {
     const session = await requireApiSession(req, res, corsHeaders);
     if (!session) return;
     if (session.role !== "hr") return sendJson(res, 403, { error: "Only HR & Web Owner can delete shared records." }, corsHeaders);
+    const mediaMatch = pathname.match(/^\/api\/flight-media\/([0-9a-f-]{36})$/i);
+    if (mediaMatch && validId(mediaMatch[1])) {
+      try { await supabaseRequest("flight_media?id=eq." + mediaMatch[1], { method: "DELETE" }); return sendJson(res, 200, { ok: true }, corsHeaders); }
+      catch (error) { console.error("Flight media deletion failed:", error.message); return sendJson(res, 503, { error: "Could not delete flight media." }, corsHeaders); }
+    }
     const match = pathname.match(/^\/api\/(announcements|tasks|reports)\/([0-9a-f-]{36})$/i);
     if (!match || !validId(match[2])) return sendJson(res, 404, { error: "Record not found." }, corsHeaders);
     try {
