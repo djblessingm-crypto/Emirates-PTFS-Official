@@ -57,9 +57,23 @@ section{padding:95px 0}.section-head{display:flex;justify-content:space-between;
 }
 
 .section-photo{height:clamp(180px,27vw,310px);margin:34px auto 0;width:100%;border:1px solid rgba(255,255,255,.2);border-radius:28px;background-size:cover;background-position:center;position:relative;overflow:hidden;box-shadow:0 22px 65px #0005,inset 0 1px 0 #ffffff35}.section-photo:after{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(0deg,rgba(12,9,7,.72),transparent)}.section-photo span{position:absolute;z-index:1;left:22px;bottom:17px;color:#fff;font-size:11px;letter-spacing:1.4px;text-transform:uppercase;text-shadow:0 2px 12px #000}@media(max-width:600px){.section-photo{height:190px;border-radius:22px;margin-top:24px}}
+
+/* ETIHAD PAGE LOADER */
+#etihad-loader{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 38%,#3a2b1b 0%,#19140f 48%,#090807 100%);opacity:1;visibility:visible;transition:opacity .65s ease,visibility .65s ease}
+#etihad-loader.loader-hidden{opacity:0;visibility:hidden;pointer-events:none}
+.loader-content{width:min(390px,84vw);text-align:center}
+.loader-emblem{width:76px;height:76px;margin:0 auto 25px;border:1px solid rgba(230,210,165,.72);border-radius:50%;display:grid;place-items:center;color:#e6d2a5;font:34px Georgia,serif;box-shadow:0 0 45px #c6a66a24,inset 0 0 25px #c6a66a14}
+.loader-brand{font:600 13px/1.5 Georgia,serif;letter-spacing:5px;color:#f5f0e6;text-transform:uppercase}
+.loader-tagline{font-size:9px;letter-spacing:4px;color:#c6a66a;margin-top:8px}
+.loader-track{height:2px;background:#ffffff20;border-radius:20px;margin:38px 0 13px;overflow:hidden}
+.loader-progress{height:100%;width:0;background:linear-gradient(90deg,#987344,#f2dfb9);border-radius:20px;transition:width .2s ease}
+.loader-status{display:flex;justify-content:space-between;color:#bcb3a5;font-size:9px;letter-spacing:1.8px;text-transform:uppercase}
+.loader-percent{color:#e6d2a5;font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:reduce){#etihad-loader{transition:none}.loader-progress{transition:none}}
 </style>
 </head>
 <body>
+<div id="etihad-loader" role="status" aria-live="polite" aria-label="Loading Etihad Airways website"><div class="loader-content"><div class="loader-emblem">E</div><div class="loader-brand">ETIHAD AIRWAYS</div><div class="loader-tagline">BEYOND BORDERS</div><div class="loader-track"><div class="loader-progress" id="loader-progress"></div></div><div class="loader-status"><span id="loader-status">Preparing your journey</span><span class="loader-percent" id="loader-percent">0%</span></div></div></div>
 <header class="topbar"><div class="wrap nav">
 <a class="brand" href="#home"><span class="brandmark">E</span><span>ETIHAD AIRWAYS PTFS<br><small style="color:var(--gold);font-weight:500;letter-spacing:3px">BEYOND BORDERS</small></span></a>
 <nav class="links" id="navlinks" aria-label="Main navigation"><a href="index.html">Home</a><a href="fleet.html">Fleet</a><a href="destinations.html">Destinations</a><a href="booking.html">Book</a><a href="crew.html">Crew</a></nav>
@@ -104,6 +118,31 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
 document.addEventListener('click',e=>{if(!links.contains(e.target)&&!menu.contains(e.target))closeMenu()});
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.style.display='none',3800)}
 // Booking and staff sign-in are handled on their dedicated pages.
+</script>
+<script>
+(function(){
+ const screen=document.getElementById('etihad-loader');
+ const bar=document.getElementById('loader-progress');
+ const percent=document.getElementById('loader-percent');
+ const status=document.getElementById('loader-status');
+ if(!screen||!bar||!percent)return;
+ let value=0,finished=false;
+ const timer=setInterval(function(){
+   if(finished)return;
+   value=Math.min(value+Math.max(1,Math.round((94-value)*.075)),94);
+   bar.style.width=value+'%';percent.textContent=value+'%';
+   if(value>65&&status)status.textContent='Almost ready';
+ },110);
+ function hideLoader(){
+   if(finished)return;finished=true;clearInterval(timer);
+   value=100;bar.style.width='100%';percent.textContent='100%';
+   if(status)status.textContent='Welcome aboard';
+   setTimeout(function(){screen.classList.add('loader-hidden');setTimeout(function(){screen.remove()},750)},180);
+ }
+ if(document.readyState==='complete')hideLoader();
+ else window.addEventListener('load',hideLoader,{once:true});
+ setTimeout(hideLoader,9000);
+})();
 </script>
 </body>
 </html>
