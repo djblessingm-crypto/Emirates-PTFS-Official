@@ -12,3 +12,6 @@ alter table public.staff_sessions enable row level security;
 -- No client-facing policies are created. Only the trusted backend secret key
 -- may read, insert, or delete session records.
 revoke all on table public.staff_sessions from anon, authenticated;
+
+-- Explicitly allow the trusted backend's secret key (service_role) to manage sessions.
+grant all privileges on table public.staff_sessions to service_role;
