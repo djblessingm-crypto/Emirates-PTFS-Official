@@ -253,7 +253,10 @@ const server = http.createServer(async (req, res) => {
     const token = crypto.randomBytes(32).toString("base64url");
     try {
       await createSession(token, matchedRole, Date.now() + SESSION_TTL);
-    } catch {
+    } catch (error) {
+      // Log the safe error message (never credentials) so missing configuration
+      // and Supabase permission/API failures can be diagnosed from Render.
+      console.error("Staff session creation failed:", error && error.message ? error.message : "Unknown error");
       return sendJson(res, 503, { error: "Secure sign-in is temporarily unavailable. Please try again later." }, corsHeaders);
     }
     res.setHeader("Set-Cookie", [
