@@ -256,7 +256,7 @@ const server = http.createServer(async (req, res) => {
     } catch (error) {
       // Log the safe error message (never credentials) so missing configuration
       // and Supabase permission/API failures can be diagnosed from Render.
-      console.error("Staff session creation failed:", error && error.message ? error.message : "Unknown error");
+      console.error("Staff session creation failed:", error && error.message ? error.message : "Unknown error", "Cause:", error && error.cause ? { code: error.cause.code, message: error.cause.message } : "No underlying cause reported");
       return sendJson(res, 503, { error: "Secure sign-in is temporarily unavailable. Please try again later." }, corsHeaders);
     }
     res.setHeader("Set-Cookie", [
