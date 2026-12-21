@@ -44,3 +44,26 @@ footer p,footer a,.footer p,.footer a,.foot a{color:#bdc6ca!important}
 .mark{display:none!important}
 @media(max-width:900px){.bar{align-items:flex-start;flex-direction:column}.nav{gap:4px!important}.section-head,.sectionhead{display:block}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}section{padding:48px 0!important}}
 @media(max-width:600px){.wrap,main,main.wrap{width:92%!important}header,.top{padding:8px 0!important}.bar{padding:10px 12px!important}.nav{width:100%;gap:3px!important}.nav a{font-size:9px;padding:8px 9px!important}.grid,.grid.two{grid-template-columns:1fr}.section-head,.sectionhead{margin-bottom:24px}section{padding:38px 0!important}main{padding:20px 0 55px!important}h1{font-size:48px!important}h2{font-size:38px!important}.site-logo{width:36px!important;height:36px!important}}
+
+
+/* Shared homepage navigation for every public page */
+body{padding-top:92px!important}
+.header{position:fixed!important;z-index:1000!important;top:16px!important;left:0!important;right:0!important;padding:0!important;border:0!important;background:transparent!important;pointer-events:none!important}
+.header>.nav{pointer-events:auto!important;width:min(1320px,94%)!important;margin:0 auto!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:18px!important;padding:12px 18px 12px 22px!important;border-radius:18px!important;background:#fffdf2ed!important;box-shadow:0 12px 45px #152b3a18!important;border:1px solid #fff!important}
+.header .brand{display:flex!important;align-items:center!important;gap:12px!important;flex:0 0 auto!important;font-size:11px!important;letter-spacing:2px!important;font-weight:800!important;line-height:1.35!important;text-decoration:none!important}
+.header .brand small{color:#b28b4c!important;font-size:9px!important;letter-spacing:2.5px!important;font-weight:400!important}
+.header .links{display:flex!important;align-items:center!important;gap:5px!important;min-width:0!important;flex:1!important;margin-left:22px!important;overflow-x:auto!important;overscroll-behavior-x:contain!important;scrollbar-width:none!important;font-size:10px!important;color:#31414c!important}
+.header .links::-webkit-scrollbar{display:none!important}
+.header .links a{position:relative!important;display:inline-flex!important;align-items:center!important;flex:0 0 auto!important;padding:10px 11px!important;border:1px solid transparent!important;border-radius:14px!important;background:transparent!important;color:#31414c!important;font:inherit!important;letter-spacing:normal!important;text-transform:none!important;box-shadow:none!important;transition:background .25s,border-color .25s,box-shadow .25s,color .25s!important}
+.header .links a:hover,.header .links a:focus-visible{color:#102638!important;background:#ffffff9c!important;border-color:transparent!important;box-shadow:none!important}
+.header .links a.active:not(.portal){color:#102638!important;background:linear-gradient(135deg,#ffffffdc,#e7edf0a8)!important;border-color:#fff!important;box-shadow:0 5px 18px #152b3a20,inset 0 1px 0 #fff!important;backdrop-filter:blur(18px)!important;-webkit-backdrop-filter:blur(18px)!important}
+.header .links .portal{background:#102638!important;color:#fff!important;padding:11px 17px!important;border:0!important;border-radius:30px!important;margin-left:5px!important}
+.header .menu{display:none!important;width:42px!important;height:42px!important;padding:0!important;border:1px solid #d9d4c8!important;border-radius:50%!important;background:transparent!important;color:#142333!important;font:20px Arial,sans-serif!important;letter-spacing:0!important}
+@media(max-width:900px){
+ .header>.nav{width:94%!important}
+ .header .links{display:none!important;position:absolute!important;top:70px!important;left:3%!important;right:3%!important;width:auto!important;margin:0!important;padding:18px!important;background:#fffdf7!important;border:1px solid #fff!important;border-radius:18px!important;box-shadow:0 15px 45px #0002!important;flex-direction:column!important;align-items:stretch!important;overflow:visible!important}
+ .header .links.open{display:flex!important}
+ .header .links a{width:100%!important;justify-content:flex-start!important}
+ .header .menu{display:inline-flex!important;align-items:center!important;justify-content:center!important}
+}
+@media(max-width:600px){body{padding-top:82px!important}.header{top:10px!important}.header>.nav{padding:9px 12px!important}.header .brand{font-size:9px!important;letter-spacing:1px!important}.header .brand .site-logo{width:36px!important;height:36px!important}.header .links{top:62px!important}}
