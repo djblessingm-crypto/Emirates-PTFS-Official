@@ -107,6 +107,28 @@ async function deleteSession(token) {
   await supabaseRequest("staff_sessions?token_hash=eq." + hashSessionToken(token), { method: "DELETE" });
 }
 
+async function getAuthenticatedSession(req) {
+  const token = getCookies(req).etihad_session;
+  const session = await readSession(token);
+  if (!session || session.expires < Date.now() || !roles[session.role]) return null;
+  return session;
+}
+function canManageTasks(role) { return ["hr", "chief executive officer", "vchm"].includes(role); }
+function canPostAnnouncements(role) { return ["hr", "chief executive officer", "founder", "vchm"].includes(role); }
+function canReviewReports(role) { return ["hr", "chief executive officer", "vchm"].includes(role); }
+function validId(value) { return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(value || "")); }
+async function requireApiSession(req, res, corsHeaders) {
+  try {
+    const session = await getAuthenticatedSession(req);
+    if (!session) { sendJson(res, 401, { error: "Please sign in again." }, corsHeaders); return null; }
+    return session;
+  } catch (error) {
+    console.error("Dashboard session verification failed:", error.message);
+    sendJson(res, 503, { error: "Secure session verification is temporarily unavailable." }, corsHeaders);
+    return null;
+  }
+}
+
 function verifyPassword(password, stored) {
   if (typeof stored !== "string") return false;
   const [salt, hash] = stored.split(":");
@@ -276,6 +298,113 @@ const server = http.createServer(async (req, res) => {
       fullControl: Boolean(roleInfo.fullControl),
       links: roleInfo.links
     }, corsHeaders);
+  }
+
+
+  if (pathname === "/api/dashboard-data" && req.method === "GET") {
+    const session = await requireApiSession(req, res, corsHeaders);
+    if (!session) return;
+    try {
+      const role = session.role;
+      const taskFilter = role === "hr" || role === "chief executive officer" || role === "founder" || role === "vchm"
+        ? "select=*&order=created_at.desc&limit=60"
+        : "assigned_role=eq." + encodeURIComponent(role) + "&select=*&order=created_at.desc&limit=60";
+      const reportFilter = role === "staff"
+        ? "submitted_by_role=eq.staff&select=*&order=created_at.desc&limit=40"
+        : "select=*&order=created_at.desc&limit=60";
+      const [announcements, tasks, reports] = await Promise.all([
+        supabaseRequest("announcements?select=*&order=created_at.desc&limit=30").then(r => r.json()),
+        supabaseRequest("tasks?" + taskFilter).then(r => r.json()),
+        supabaseRequest("reports?" + reportFilter).then(r => r.json())
+      ]);
+      return sendJson(res, 200, { announcements, tasks, reports, permissions: {
+        manageTasks: canManageTasks(role), postAnnouncements: canPostAnnouncements(role),
+        reviewReports: canReviewReports(role), fullControl: role === "hr"
+      } }, corsHeaders);
+    } catch (error) {
+      console.error("Dashboard data load failed:", error.message);
+      return sendJson(res, 503, { error: "Unable to load dashboard information. Check the Supabase dashboard tables." }, corsHeaders);
+    }
+  }
+
+  if (pathname === "/api/tasks" && req.method === "POST") {
+    const session = await requireApiSession(req, res, corsHeaders);
+    if (!session) return;
+    if (!canManageTasks(session.role)) return sendJson(res, 403, { error: "You do not have permission to assign tasks." }, corsHeaders);
+    let input; try { input = await readJsonBody(req); } catch { return sendJson(res, 400, { error: "Invalid request." }, corsHeaders); }
+    const title = String(input.title || "").trim(), description = String(input.description || "").trim(), assignedRole = String(input.assignedRole || "");
+    if (!title || title.length > 100 || description.length > 1500 || !roles[assignedRole]) return sendJson(res, 400, { error: "Enter a task title, description and valid assigned role." }, corsHeaders);
+    try {
+      const response = await supabaseRequest("tasks", { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify({ title, description, assigned_role: assignedRole, status: "not_started", created_by_role: session.role }) });
+      return sendJson(res, 201, { task: (await response.json())[0] }, corsHeaders);
+    } catch (error) { console.error("Task creation failed:", error.message); return sendJson(res, 503, { error: "Could not save the task." }, corsHeaders); }
+  }
+
+  if (pathname === "/api/tasks/status" && req.method === "POST") {
+    const session = await requireApiSession(req, res, corsHeaders);
+    if (!session) return;
+    let input; try { input = await readJsonBody(req); } catch { return sendJson(res, 400, { error: "Invalid request." }, corsHeaders); }
+    const id = String(input.id || ""), status = String(input.status || "");
+    if (!validId(id) || !["not_started", "in_progress", "completed"].includes(status)) return sendJson(res, 400, { error: "Invalid task update." }, corsHeaders);
+    const filter = session.role === "hr" ? "id=eq." + id : "id=eq." + id + "&assigned_role=eq." + encodeURIComponent(session.role);
+    try {
+      const response = await supabaseRequest("tasks?" + filter, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ status, updated_at: new Date().toISOString() }) });
+      const rows = await response.json();
+      if (!rows.length) return sendJson(res, 404, { error: "Task not found or not assigned to your role." }, corsHeaders);
+      return sendJson(res, 200, { task: rows[0] }, corsHeaders);
+    } catch (error) { console.error("Task update failed:", error.message); return sendJson(res, 503, { error: "Could not update the task." }, corsHeaders); }
+  }
+
+  if (pathname === "/api/reports" && req.method === "POST") {
+    const session = await requireApiSession(req, res, corsHeaders);
+    if (!session) return;
+    let input; try { input = await readJsonBody(req); } catch { return sendJson(res, 400, { error: "Invalid request." }, corsHeaders); }
+    const title = String(input.title || "").trim(), body = String(input.body || "").trim();
+    if (!title || title.length > 100 || !body || body.length > 3000) return sendJson(res, 400, { error: "Enter a report title and details (maximum 3,000 characters)." }, corsHeaders);
+    try {
+      const response = await supabaseRequest("reports", { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify({ title, body, submitted_by_role: session.role, status: "pending" }) });
+      return sendJson(res, 201, { report: (await response.json())[0] }, corsHeaders);
+    } catch (error) { console.error("Report submission failed:", error.message); return sendJson(res, 503, { error: "Could not submit the report." }, corsHeaders); }
+  }
+
+  if (pathname === "/api/reports/review" && req.method === "POST") {
+    const session = await requireApiSession(req, res, corsHeaders);
+    if (!session) return;
+    if (!canReviewReports(session.role)) return sendJson(res, 403, { error: "You cannot review reports." }, corsHeaders);
+    let input; try { input = await readJsonBody(req); } catch { return sendJson(res, 400, { error: "Invalid request." }, corsHeaders); }
+    const id = String(input.id || ""), status = String(input.status || "");
+    if (!validId(id) || !["approved", "revision_requested"].includes(status)) return sendJson(res, 400, { error: "Invalid report review." }, corsHeaders);
+    try {
+      const response = await supabaseRequest("reports?id=eq." + id, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ status, reviewed_by_role: session.role, reviewed_at: new Date().toISOString() }) });
+      const rows = await response.json();
+      if (!rows.length) return sendJson(res, 404, { error: "Report not found." }, corsHeaders);
+      return sendJson(res, 200, { report: rows[0] }, corsHeaders);
+    } catch (error) { console.error("Report review failed:", error.message); return sendJson(res, 503, { error: "Could not review the report." }, corsHeaders); }
+  }
+
+  if (pathname === "/api/announcements" && req.method === "POST") {
+    const session = await requireApiSession(req, res, corsHeaders);
+    if (!session) return;
+    if (!canPostAnnouncements(session.role)) return sendJson(res, 403, { error: "You cannot publish announcements." }, corsHeaders);
+    let input; try { input = await readJsonBody(req); } catch { return sendJson(res, 400, { error: "Invalid request." }, corsHeaders); }
+    const title = String(input.title || "").trim(), body = String(input.body || "").trim();
+    if (!title || title.length > 100 || !body || body.length > 2000) return sendJson(res, 400, { error: "Enter an announcement title and message." }, corsHeaders);
+    try {
+      const response = await supabaseRequest("announcements", { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify({ title, body, created_by_role: session.role }) });
+      return sendJson(res, 201, { announcement: (await response.json())[0] }, corsHeaders);
+    } catch (error) { console.error("Announcement creation failed:", error.message); return sendJson(res, 503, { error: "Could not publish the announcement." }, corsHeaders); }
+  }
+
+  if (pathname.startsWith("/api/") && req.method === "DELETE") {
+    const session = await requireApiSession(req, res, corsHeaders);
+    if (!session) return;
+    if (session.role !== "hr") return sendJson(res, 403, { error: "Only HR & Web Owner can delete shared records." }, corsHeaders);
+    const match = pathname.match(/^\/api\/(announcements|tasks|reports)\/([0-9a-f-]{36})$/i);
+    if (!match || !validId(match[2])) return sendJson(res, 404, { error: "Record not found." }, corsHeaders);
+    try {
+      await supabaseRequest(match[1] + "?id=eq." + match[2], { method: "DELETE" });
+      return sendJson(res, 200, { ok: true }, corsHeaders);
+    } catch (error) { console.error("Record deletion failed:", error.message); return sendJson(res, 503, { error: "Could not delete the record." }, corsHeaders); }
   }
 
   if (pathname === "/api/me" && req.method === "GET") {
