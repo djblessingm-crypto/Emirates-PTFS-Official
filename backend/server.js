@@ -1,5 +1,5 @@
 "use strict";
-// Etihad Airways PTFS website and private staff API.
+// Emirates Airways PTFS website and private staff API.
 // Password hashes must remain in Render environment variables.
 const http = require("node:http");
 const crypto = require("node:crypto");
@@ -246,7 +246,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (pathname === "/api/health" && req.method === "GET") {
-    return sendJson(res, 200, { status: "online", service: "Etihad website and staff API" }, corsHeaders);
+    return sendJson(res, 200, { status: "online", service: "Emirates PTFS website and staff API" }, corsHeaders);
   }
 
   if (pathname === "/api/login" && req.method === "POST") {
@@ -520,10 +520,10 @@ setInterval(() => {
 }, 60000).unref();
 
 server.on("error", error => {
-  console.error("Etihad server failed to bind:", error);
+  console.error("Emirates PTFS server failed to bind:", error);
   process.exit(1);
 });
 
 server.listen(PORT, "0.0.0.0", () => {
-  console.log("Etihad website and staff API listening on port " + PORT);
+  console.log("Emirates PTFS website and staff API listening on port " + PORT);
 });
