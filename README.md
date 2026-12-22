@@ -1,2 +1,2 @@
-# Etihad-Airways-PTFS
-Luxury virtual airline website for Etihad Airways PTFS | Beyond Borders
+# Emirates-PTFS-Official
+Luxury virtual airline website for Emirates Airways PTFS | Virtual Airline Experience
