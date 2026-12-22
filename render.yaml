@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: etihad-ptfs-staff-api
+    name: emirates-ptfs-operations-api
     runtime: node
     buildCommand: npm --prefix backend install
     startCommand: npm --prefix backend start
@@ -9,6 +9,6 @@ services:
       - key: NODE_ENV
         value: production
       - key: ALLOWED_ORIGIN
-        value: https://etihad-airways-ptfs.onrender.com
+        value: https://emirates-ptfs-operations-api.onrender.com
       - key: STAFF_PASSWORD_HASHES
         sync: false
