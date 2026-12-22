@@ -1,4 +1,4 @@
-# Etihad Airways PTFS backend
+# Emirates Airways PTFS backend
 
 This is a backend starter for the private staff portal. It is **not live on GitHub Pages**. GitHub Pages serves static files and cannot run Node.js APIs.
 
@@ -13,7 +13,7 @@ This is a backend starter for the private staff portal. It is **not live on GitH
 2. Set NODE_ENV=production.
 3. Set ALLOWED_ORIGIN to the exact published website origin.
 4. For each staff member, run node backend/hash-password.js on a trusted local computer and enter their private password. Combine the resulting salt:hash values in the host secret STAFF_PASSWORD_HASHES as JSON keyed by role, for example {"chief executive officer":"salt:hash","founder":"salt:hash","staff":"salt:hash","vchm":"salt:hash","hr":"salt:hash"}.
-5. The staff page is preconfigured for https://etihad-ptfs-staff-api.onrender.com. If Render assigns a different hostname, update the ETIHAD_API_BASE fallback in staff-login.html to the exact Render URL.
+5. The staff page is preconfigured for https://emirates-ptfs-operations-api.onrender.com. If Render assigns a different hostname, update the EMIRATES_API_BASE fallback in staff-login.html to the exact Render URL.
 6. Test each role and sign-out before sharing access.
 
 Never add actual passwords, password hashes, or environment secrets to GitHub or public HTML/JavaScript. The current simple role-label passwords should be replaced with private, unique passwords before real deployment. The server has no preconfigured credentials and rejects all logins until hashes are supplied.
