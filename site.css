@@ -1,5 +1,5 @@
-/* Etihad Airways PTFS — shared public-page design system
-   Matches the homepage: ivory, navy, Etihad gold and rounded liquid-glass surfaces. */
+/* Emirates Airways PTFS — shared public-page design system
+   Matches the homepage: ivory, navy, Emirates red and gold and rounded liquid-glass surfaces. */
 :root{--ink:#142333;--navy:#102638;--gold:#b28b4c;--gold2:#d7b77b;--sand:#f4f1e9;--cream:#f4f1e9;--paper:#fffdf8;--muted:#64717a;--line:#d9d4c8}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:100px}
