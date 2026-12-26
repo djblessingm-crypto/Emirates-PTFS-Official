@@ -58,7 +58,55 @@ main{color:var(--ink)!important}
 #flight-tracker .tracker-panel{border-radius:0!important}
 @media(max-width:760px){#flight-tracker .tracker-panel{grid-template-columns:1fr!important}}
 </style>
-</head><body>
+<style id="luxury-visual-restore">
+/* Emirates PTFS — restored luxury dark / champagne-gold visual system */
+:root{--ink:#f7f3eb!important;--navy:#10100f!important;--gold:#c8a96e!important;--gold2:#ead9b7!important;--sand:#10100f!important;--paper:#1a1916!important;--muted:#b7b0a4!important;--line:rgba(200,169,110,.24)!important;--serif:'Playfair Display',Georgia,'Times New Roman',serif!important}
+html{background:#10100f!important;color-scheme:dark;scroll-padding-top:100px}
+body{background:radial-gradient(ellipse at 15% 0%,rgba(200,169,110,.12),transparent 34%),linear-gradient(135deg,#0b0b0a,#171511 58%,#0d0c0a)!important;background-attachment:fixed!important;color:#f7f3eb!important;font-family:'DM Sans',Arial,sans-serif!important}
+h1,h2,h3,h4,.sectionhead h2,.fleettext h3,.dest strong{font-family:'Playfair Display',Georgia,serif!important;color:#f7f3eb!important;font-weight:400!important}
+p{color:#b7b0a4}
+.header,.top,header{background:rgba(12,11,9,.78)!important;border-color:rgba(200,169,110,.18)!important;backdrop-filter:blur(26px)!important;-webkit-backdrop-filter:blur(26px)!important}
+.nav,.bar{background:rgba(24,22,18,.78)!important;border:1px solid rgba(200,169,110,.32)!important;box-shadow:0 18px 55px #0008,inset 0 1px 0 #ffffff12!important;backdrop-filter:blur(26px)!important;-webkit-backdrop-filter:blur(26px)!important}
+.brand,.nav a,.links a{color:#f7f3eb!important}
+.brand small,.eyebrow,.kicker,.sectionhead .kicker,.fleettext small{color:#c8a96e!important}
+.links a:hover,.links a.active:not(.portal),.nav a:hover{background:rgba(200,169,110,.13)!important;border-color:rgba(200,169,110,.38)!important;color:#ead9b7!important;box-shadow:inset 0 1px 0 #ffffff18!important}
+.links .portal,.nav .login,.btn,.action-link,button{background:linear-gradient(135deg,#d3b47d,#a98750)!important;border:1px solid #e2c999!important;color:#17130d!important;box-shadow:0 8px 25px #0004!important}
+.btn.light,.btn.ghost{background:rgba(255,255,255,.06)!important;border:1px solid rgba(234,217,183,.48)!important;color:#f7f3eb!important}
+.menu{color:#f7f3eb!important;border:1px solid rgba(200,169,110,.4)!important;background:#ffffff0d!important}
+section:not(.hero){background:transparent!important;color:#f7f3eb!important}
+section:nth-of-type(even):not(.hero){background:rgba(255,255,255,.018)!important}
+.dark,.ticker{background:rgba(7,7,6,.58)!important;color:#f7f3eb!important}
+.ticker{border-block:1px solid rgba(200,169,110,.28)!important}
+.sectionhead p,.copy p,.dark p{color:#b7b0a4!important}
+.photo,.dest,.fleetcard,.cabinphoto,.hubpanel,.feature-image{border-radius:0!important;box-shadow:none!important}
+.info,.feature,.card,.glass,.route-list,.feature-card,.tracker-panel,.notice,.note{background:linear-gradient(135deg,rgba(255,255,255,.075),rgba(255,255,255,.025))!important;border:1px solid rgba(200,169,110,.25)!important;border-radius:0!important;color:#f7f3eb!important;box-shadow:0 18px 55px #0003,inset 0 1px 0 #ffffff12!important;backdrop-filter:blur(20px)!important;-webkit-backdrop-filter:blur(20px)!important}
+.info p,.feature p,.card p,.feature-card p{color:#b7b0a4!important}
+.route,.route-list{border-color:rgba(200,169,110,.24)!important}
+.route{border-bottom:1px solid rgba(200,169,110,.2)!important}
+.route-line,.airport small,.stats small,.hero-stats small{color:#c8a96e!important}
+.hero{background-color:#10100f!important}
+.hero h1 span{color:#ead9b7!important}
+.hero .eyebrow{color:#ead9b7!important}
+.hero p{color:#e0d8ca!important}
+.hero-stats{border-color:rgba(234,217,183,.38)!important}
+.cta{background:linear-gradient(120deg,#c8a96e,#a98750)!important;color:#17130d!important;border-radius:0!important}
+.cta h2,.cta p{color:#17130d!important}
+.footer,footer{background:#090908!important;border-top:1px solid rgba(200,169,110,.25)!important;color:#e7dfd1!important}
+.footer p,.footer a,footer p,footer a,.footerbottom{color:#b7b0a4!important}
+.site-logo,.crest,.loadercrest{border-radius:0!important}
+*{border-radius:0!important}
+@media(max-width:900px){.links.open{background:rgba(17,16,13,.97)!important;border:1px solid rgba(200,169,110,.35)!important;box-shadow:0 18px 50px #0009!important}.links.open a{color:#f7f3eb!important}}
+@media(prefers-reduced-motion:no-preference){.fleetcard,.dest,.info,.feature,.btn{transition:transform .35s ease,background .35s ease,border-color .35s ease,box-shadow .35s ease}.fleetcard:hover,.dest:hover{transform:translateY(-4px)}}
+
+/* Flight tracker presentation — honest disconnected-feed state */
+#flight-tracker .tracker-panel{background:linear-gradient(135deg,rgba(255,255,255,.07),rgba(255,255,255,.02))!important;border:1px solid rgba(200,169,110,.3)!important;box-shadow:0 20px 60px #0005!important}
+#flight-tracker .tracker-visual{background:radial-gradient(ellipse at 48% 42%,#403322 0%,#1a1711 52%,#0c0b09 100%)!important;position:relative;overflow:hidden}
+#flight-tracker .tracker-visual:after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 39px,rgba(200,169,110,.08) 40px),repeating-linear-gradient(90deg,transparent 0 39px,rgba(200,169,110,.08) 40px)}
+#flight-tracker .tracker-visual>*{position:relative;z-index:1}
+#flight-tracker #trackerStatus{color:#ead9b7!important}
+#flight-tracker #activeFlightCount{color:#c8a96e!important}
+#flight-tracker .tracker-visual .eyebrow{color:#ead9b7!important}
+</style>\n</head><body>
 <header class="header"><div class="nav"><a class="brand" href="index.html"><img class="site-logo" src="https://upload.wikimedia.org/wikipedia/commons/1/1d/Emirates_Logo.svg" alt="Emirates logo"><span>EMIRATES PTFS<br><small>BEYOND BORDERS</small></span></a><nav class="links" id="links" aria-label="Main navigation"><a href="index.html">Home</a><a href="fleet.html">Fleet</a><a href="destinations.html">Destinations</a><a href="about.html">Experience</a><a href="community.html">Community</a><a href="schedule.html" class="active">Flights</a><a class="portal" href="login.html">Member Portal ↗</a></nav><button class="menu" id="menu" type="button" aria-label="Open navigation" aria-expanded="false">☰</button></div></header>
 <main class="wrap page-sections">
 <section class="page-hero flights-hero"><div><div class="eyebrow">13 / FLIGHT OPERATIONS</div><h1>Time to take off.</h1><p>Find out how our organised flights work, where updates are shared and what to prepare before departure.</p></div></section>
