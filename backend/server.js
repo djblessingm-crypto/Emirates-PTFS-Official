@@ -1,5 +1,5 @@
 "use strict";
-// Emirates Airways PTFS website and private staff API.
+// Emirates PTFS Official website and private staff API.
 // Password hashes must remain in Render environment variables.
 const http = require("node:http");
 const crypto = require("node:crypto");
@@ -108,7 +108,7 @@ async function deleteSession(token) {
 }
 
 async function getAuthenticatedSession(req) {
-  const token = getCookies(req).etihad_session;
+  const token = getCookies(req).emirates_ptfs_session;
   const session = await readSession(token);
   if (!session || session.expires < Date.now() || !roles[session.role]) return null;
   return session;
@@ -282,7 +282,7 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 503, { error: "Secure sign-in is temporarily unavailable. Please try again later." }, corsHeaders);
     }
     res.setHeader("Set-Cookie", [
-      "etihad_session=" + token,
+      "emirates_ptfs_session=" + token,
       "HttpOnly",
       "SameSite=None",
       "Path=/",
@@ -437,7 +437,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (pathname === "/api/me" && req.method === "GET") {
-    const token = getCookies(req).etihad_session;
+    const token = getCookies(req).emirates_ptfs_session;
     let session;
     try { session = await readSession(token); }
     catch { return sendJson(res, 503, { error: "Secure session verification is temporarily unavailable." }, corsHeaders); }
@@ -456,9 +456,9 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (pathname === "/api/logout" && req.method === "POST") {
-    const token = getCookies(req).etihad_session;
+    const token = getCookies(req).emirates_ptfs_session;
     if (token) { try { await deleteSession(token); } catch { return sendJson(res, 503, { error: "Unable to end the secure session. Please try again." }, corsHeaders); } }
-    res.setHeader("Set-Cookie", "etihad_session=; HttpOnly; SameSite=None; Path=/; Max-Age=0; Secure");
+    res.setHeader("Set-Cookie", "emirates_ptfs_session=; HttpOnly; SameSite=None; Path=/; Max-Age=0; Secure");
     return sendJson(res, 200, { ok: true }, corsHeaders);
   }
 
@@ -477,7 +477,7 @@ const server = http.createServer(async (req, res) => {
     };
     const requiredRole = dashboardRoles[pathname];
     if (requiredRole) {
-      const token = getCookies(req).etihad_session;
+      const token = getCookies(req).emirates_ptfs_session;
       let session;
       try { session = await readSession(token); }
       catch { return sendJson(res, 503, { error: "Secure session verification is temporarily unavailable." }); }
