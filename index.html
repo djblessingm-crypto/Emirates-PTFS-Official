@@ -76,6 +76,21 @@ section{padding:112px 0;position:relative;overflow:hidden}section:nth-of-type(ev
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 
 </style>
+<style id="emirates-sharp-corners-and-nav-fix">
+/* Requested finish: crisp square geometry throughout */
+*,*::before,*::after{border-radius:0!important}
+.header>.nav{gap:10px!important}
+.header .links{overflow:visible!important;flex-wrap:nowrap!important;justify-content:flex-end!important;gap:1px!important;margin-left:12px!important;font-size:9px!important}
+.header .links a{padding:9px 7px!important;white-space:nowrap!important}
+.header .links .portal{padding:10px 10px!important;margin-left:2px!important}
+.header .menu{border-radius:0!important}
+@media(max-width:1120px){
+ .header .links{display:none!important}
+ .header .menu{display:inline-flex!important;align-items:center!important;justify-content:center!important}
+ .header .links.open{display:flex!important;position:absolute!important;top:100%;left:0;right:0;width:100%!important;margin:10px 0 0!important;padding:14px!important;background:#fff!important;border:1px solid #ddd!important;box-shadow:0 12px 30px #0002!important;flex-direction:column!important;align-items:stretch!important;overflow:visible!important}
+ .header .links.open a{width:100%!important;justify-content:flex-start!important;padding:12px!important}
+}
+</style>
 </head>
 <body>
 <div class="loader" id="loader"><div class="loaderbox"><div class="loader-top"><div class="loadercrest"><img class="site-logo" src="https://upload.wikimedia.org/wikipedia/commons/1/1d/Emirates_Logo.svg" alt="Emirates logo"></div><div><div class="loaderbrand">EMIRATES PTFS</div><div class="loadersub">FLY BETTER</div></div></div><div class="loader-kicker">Your journey begins here</div><h1 class="loader-title">The world is <em>waiting.</em></h1><div class="loader-caption" id="loadcaption">Preparing your Emirates experience.</div><div class="loader-bottom"><div class="loadroute"><span>HUB</span><div class="route-line"></div><span>FLY BETTER</span></div><div class="loadtrack"><div class="loadbar" id="loadbar"></div></div><div class="loadmeta"><span id="loadstatus">Preparing your journey</span><span id="loadpercent">00%</span></div></div></div></div>
