@@ -459,11 +459,12 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 401, { error: "Not signed in." }, corsHeaders);
     }
     const roleInfo = roles[session.role];
+    if (!roleInfo) return sendJson(res, 401, { error: "Not signed in." }, corsHeaders);
     return sendJson(res, 200, {
       role: session.role,
       roleLabel: roleInfo.label,
       dashboard: roleInfo.dashboard,
-      fullControl: hasFullControl(matchedRole) || Boolean(roleInfo.fullControl),
+      fullControl: hasFullControl(session.role) || Boolean(roleInfo.fullControl),
       links: roleInfo.links
     }, corsHeaders);
   }
