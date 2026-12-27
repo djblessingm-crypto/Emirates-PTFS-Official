@@ -14,11 +14,12 @@ const sessions = new Map();
 const attempts = new Map();
 
 const roles = {
-  "chief executive officer": { label: "Chief Executive Officer", dashboard: "/ceo-dashboard.html", links: [{ label: "CEO Dashboard", href: "/ceo-dashboard.html" }] },
-  founder: { label: "Founder", dashboard: "/founder-dashboard.html", links: [{ label: "Founder Dashboard", href: "/founder-dashboard.html" }] },
+  "chief executive officer": { label: "CEO & Web Owner", dashboard: "/ceo-dashboard.html", fullControl: true, links: [{ label: "CEO Dashboard", href: "/ceo-dashboard.html" }] },
+  founder: { label: "CHM Owner", dashboard: "/founder-dashboard.html", links: [{ label: "CHM Owner Dashboard", href: "/founder-dashboard.html" }] },
   staff: { label: "Staff", dashboard: "/staff-dashboard.html", links: [{ label: "Staff Page", href: "/staff-dashboard.html" }] },
-  vchm: { label: "VCHM", dashboard: "/vchm-dashboard.html", links: [{ label: "VCHM Dashboard", href: "/vchm-dashboard.html" }] },
-  hr: { label: "HR & Web Owner", dashboard: "/hr-dashboard.html", fullControl: true, links: [{ label: "HR & Web Owner Dashboard", href: "/hr-dashboard.html" }] }
+  coo: { label: "Chief Operating Officer", dashboard: "/staff-dashboard.html", links: [{ label: "COO Dashboard", href: "/staff-dashboard.html" }] },
+  vchm: { label: "CHM", dashboard: "/vchm-dashboard.html", links: [{ label: "CHM Dashboard", href: "/vchm-dashboard.html" }] },
+  hr: { label: "Full Management", dashboard: "/hr-dashboard.html", fullControl: true, links: [{ label: "Full Management Dashboard", href: "/hr-dashboard.html" }] }
 };
 
 const mimeTypes = {
@@ -61,6 +62,12 @@ function getCookies(req) {
 function getHashes() {
   try { return JSON.parse(process.env.STAFF_PASSWORD_HASHES || "{}"); }
   catch { return {}; }
+}
+function getStaffAccounts() {
+  try {
+    const accounts = JSON.parse(process.env.STAFF_ACCOUNTS || "{}");
+    return accounts && typeof accounts === "object" && !Array.isArray(accounts) ? accounts : {};
+  } catch { return {}; }
 }
 
 function supabaseConfig() {
@@ -113,6 +120,7 @@ async function getAuthenticatedSession(req) {
   if (!session || session.expires < Date.now() || !roles[session.role]) return null;
   return session;
 }
+function hasFullControl(role) { return ["hr", "chief executive officer"].includes(role); }
 function canManageTasks(role) { return ["hr", "chief executive officer", "vchm"].includes(role); }
 function canPostAnnouncements(role) { return ["hr", "chief executive officer", "founder", "vchm"].includes(role); }
 function canReviewReports(role) { return ["hr", "chief executive officer", "vchm"].includes(role); }
@@ -259,18 +267,23 @@ const server = http.createServer(async (req, res) => {
     try { input = await readJsonBody(req); }
     catch { return sendJson(res, 400, { error: "Invalid request." }, corsHeaders); }
 
-    if (typeof input.password !== "string" || input.password.length < 8 || input.password.length > 120) {
-      return sendJson(res, 400, { error: "Enter your assigned password." }, corsHeaders);
+    const username = typeof input.username === "string" ? input.username.trim().toLowerCase() : "";
+    if (!/^[a-z0-9_]{3,32}$/.test(username) || typeof input.password !== "string" || input.password.length < 8 || input.password.length > 120) {
+      return sendJson(res, 400, { error: "Enter your Roblox username and assigned password." }, corsHeaders);
     }
 
     let matchedRole = null;
-    for (const [role, record] of Object.entries(getHashes())) {
-      if (verifyPassword(input.password, record)) matchedRole = role;
+    const accounts = getStaffAccounts();
+    if (Object.keys(accounts).length) {
+      const account = accounts[username];
+      if (account && typeof account.role === "string" && roles[account.role] && verifyPassword(input.password, account.passwordHash)) matchedRole = account.role;
+    } else {
+      // Temporary backwards compatibility until STAFF_ACCOUNTS is configured in Render.
+      for (const [role, record] of Object.entries(getHashes())) {
+        if (verifyPassword(input.password, record)) matchedRole = role;
+      }
     }
-
-    if (!matchedRole || !roles[matchedRole]) {
-      return sendJson(res, 401, { error: "That access password was not recognised." }, corsHeaders);
-    }
+    if (!matchedRole || !roles[matchedRole]) return sendJson(res, 401, { error: "Those sign-in details were not recognised." }, corsHeaders);
 
     const token = crypto.randomBytes(32).toString("base64url");
     try {
@@ -295,7 +308,7 @@ const server = http.createServer(async (req, res) => {
       role: matchedRole,
       roleLabel: roleInfo.label,
       dashboard: roleInfo.dashboard,
-      fullControl: Boolean(roleInfo.fullControl),
+      fullControl: hasFullControl(matchedRole) || Boolean(roleInfo.fullControl),
       links: roleInfo.links
     }, corsHeaders);
   }
@@ -330,7 +343,7 @@ const server = http.createServer(async (req, res) => {
       ]);
       return sendJson(res, 200, { announcements, tasks, reports, flightMedia, permissions: {
         manageTasks: canManageTasks(role), postAnnouncements: canPostAnnouncements(role),
-        reviewReports: canReviewReports(role), fullControl: role === "hr"
+        reviewReports: canReviewReports(role), fullControl: hasFullControl(role)
       } }, corsHeaders);
     } catch (error) {
       console.error("Dashboard data load failed:", error.message);
@@ -450,7 +463,7 @@ const server = http.createServer(async (req, res) => {
       role: session.role,
       roleLabel: roleInfo.label,
       dashboard: roleInfo.dashboard,
-      fullControl: Boolean(roleInfo.fullControl),
+      fullControl: hasFullControl(matchedRole) || Boolean(roleInfo.fullControl),
       links: roleInfo.links
     }, corsHeaders);
   }
@@ -492,7 +505,7 @@ const server = http.createServer(async (req, res) => {
       }
 
       // HR & Web Owner has owner-level access to every staff dashboard.
-      if (session.role !== requiredRole && session.role !== "hr") {
+      if (session.role !== requiredRole && !hasFullControl(session.role)) {
         const ownDashboard = roles[session.role]?.dashboard || "/staff-login.html";
         res.writeHead(302, {
           Location: ownDashboard,
