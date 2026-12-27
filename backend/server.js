@@ -370,7 +370,7 @@ const server = http.createServer(async (req, res) => {
     let input; try { input = await readJsonBody(req); } catch { return sendJson(res, 400, { error: "Invalid request." }, corsHeaders); }
     const id = String(input.id || ""), status = String(input.status || "");
     if (!validId(id) || !["not_started", "in_progress", "completed"].includes(status)) return sendJson(res, 400, { error: "Invalid task update." }, corsHeaders);
-    const filter = session.role === "hr" ? "id=eq." + id : "id=eq." + id + "&assigned_role=eq." + encodeURIComponent(session.role);
+    const filter = hasFullControl(session.role) ? "id=eq." + id : "id=eq." + id + "&assigned_role=eq." + encodeURIComponent(session.role);
     try {
       const response = await supabaseRequest("tasks?" + filter, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ status, updated_at: new Date().toISOString() }) });
       const rows = await response.json();
@@ -435,7 +435,7 @@ const server = http.createServer(async (req, res) => {
   if (pathname.startsWith("/api/") && req.method === "DELETE") {
     const session = await requireApiSession(req, res, corsHeaders);
     if (!session) return;
-    if (session.role !== "hr") return sendJson(res, 403, { error: "Only HR & Web Owner can delete shared records." }, corsHeaders);
+    if (!hasFullControl(session.role)) return sendJson(res, 403, { error: "You do not have permission to delete shared records." }, corsHeaders);
     const mediaMatch = pathname.match(/^\/api\/flight-media\/([0-9a-f-]{36})$/i);
     if (mediaMatch && validId(mediaMatch[1])) {
       try { await supabaseRequest("flight_media?id=eq." + mediaMatch[1], { method: "DELETE" }); return sendJson(res, 200, { ok: true }, corsHeaders); }
