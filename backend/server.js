@@ -505,7 +505,8 @@ const server = http.createServer(async (req, res) => {
       }
 
       // HR & Web Owner has owner-level access to every staff dashboard.
-      if (session.role !== requiredRole && !hasFullControl(session.role)) {
+      const roleMatches = session.role === requiredRole || (pathname === "/staff-dashboard.html" && session.role === "coo");
+      if (!roleMatches && !hasFullControl(session.role)) {
         const ownDashboard = roles[session.role]?.dashboard || "/staff-login.html";
         res.writeHead(302, {
           Location: ownDashboard,
