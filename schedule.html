@@ -106,8 +106,29 @@ section:nth-of-type(even):not(.hero){background:rgba(255,255,255,.018)!important
 #flight-tracker #trackerStatus{color:#ead9b7!important}
 #flight-tracker #activeFlightCount{color:#c8a96e!important}
 #flight-tracker .tracker-visual .eyebrow{color:#ead9b7!important}
-</style>\n</head><body>
-<header class="header"><div class="nav"><a class="brand" href="index.html"><img class="site-logo" src="https://upload.wikimedia.org/wikipedia/commons/1/1d/Emirates_Logo.svg" alt="Emirates logo"><span>EMIRATES PTFS<br><small>BEYOND BORDERS</small></span></a><nav class="links" id="links" aria-label="Main navigation"><a href="index.html">Home</a><a href="fleet.html">Fleet</a><a href="destinations.html">Destinations</a><a href="about.html">Experience</a><a href="community.html">Community</a><a href="schedule.html" class="active">Flights</a><a class="portal" href="login.html">Member Portal ↗</a></nav><button class="menu" id="menu" type="button" aria-label="Open navigation" aria-expanded="false">☰</button></div></header>
+</style>\n<style id="emirates-sitewide-rounded-no-hamburger">
+*,*::before,*::after{border-radius:18px!important}
+button,.action-link,.portal,.btn,.choice{border-radius:999px!important}
+.site-logo{border-radius:14px!important}
+img,video,.aircraft-card,.feature-card,.card,.destination-card,.closing-panel,.page-hero,.content-section,.panel,.note,.route-list{border-radius:22px!important}
+.header .menu{display:none!important}
+.header>.nav{gap:12px!important}
+.header .links{display:flex!important;position:static!important;flex:1 1 auto!important;min-width:0!important;max-width:100%!important;overflow-x:auto!important;overflow-y:hidden!important;flex-wrap:nowrap!important;justify-content:flex-end!important;gap:5px!important;margin-left:12px!important;scrollbar-width:thin;scrollbar-color:rgba(200,169,110,.55) transparent}
+.header .links a{flex:0 0 auto!important;white-space:nowrap!important}
+@media(max-width:1120px){
+ .header>.nav{flex-wrap:wrap!important;justify-content:center!important}
+ .header .brand{width:100%!important;justify-content:center!important}
+ .header .links{width:100%!important;margin:8px 0 0!important;justify-content:flex-start!important}
+ .header .menu{display:none!important}
+}
+@media(max-width:600px){
+ .header{top:8px!important}
+ .header>.nav{width:96%!important;padding:10px!important}
+ .header .links{font-size:9px!important}
+ .header .links a{padding:8px 10px!important}
+}
+</style></head><body>
+<header class="header"><div class="nav"><a class="brand" href="index.html"><img class="site-logo" src="https://upload.wikimedia.org/wikipedia/commons/1/1d/Emirates_Logo.svg" alt="Emirates logo"><span>EMIRATES PTFS<br><small>BEYOND BORDERS</small></span></a><nav class="links" id="links" aria-label="Main navigation"><a href="index.html">Home</a><a href="fleet.html">Fleet</a><a href="destinations.html">Destinations</a><a href="about.html">Experience</a><a href="community.html">Community</a><a href="schedule.html" class="active">Flights</a><a class="portal" href="login.html">Member Portal ↗</a></nav></div></header>
 <main class="wrap page-sections">
 <section class="page-hero flights-hero"><div><div class="eyebrow">13 / FLIGHT OPERATIONS</div><h1>Time to take off.</h1><p>Find out how our organised flights work, where updates are shared and what to prepare before departure.</p></div></section>
 <section class="content-section"><div class="section-head"><div><div class="eyebrow">01 / FLIGHT SCHEDULE</div><h2>Upcoming departures.</h2></div><p>Confirmed group-flight dates, routes and times will be published here by the operations team. No unconfirmed departure times are shown.</p></div><div class="feature-card schedule-placeholder"><span class="eyebrow">SCHEDULE STATUS</span><h3>Flight announcements coming soon</h3><p>Check the official community announcements for the latest confirmed flight details.</p><a class="action-link" href="https://discord.gg/kePD65f8wq" target="_blank" rel="noopener">View Discord announcements ↗</a></div></section>
@@ -131,7 +152,7 @@ section:nth-of-type(even):not(.hero){background:rgba(255,255,255,.018)!important
 <section class="content-section" id="flights-media"><div class="section-head"><div><div class="eyebrow">07 / FLIGHTS MEDIA</div><h2>Moments from our flights.</h2></div><p>Photos and videos shared by the airline team after organised flights. Check back after each flight for new memories and highlights.</p></div><div id="flightMediaGallery" class="aircraft-grid"><div class="feature-card schedule-placeholder"><h3>Flight media will appear here</h3><p>When the airline team publishes photos or videos from a flight, they will be displayed in this gallery.</p></div></div></section>
 <section class="content-section closing-panel"><div class="eyebrow">06 / OPERATIONS UPDATES</div><h2>Stay informed.</h2><p>All confirmed flight notices and operational changes will be shared through official channels.</p><a class="action-link" href="https://discord.gg/kePD65f8wq" target="_blank" rel="noopener">Follow flight updates ↗</a></section>
 </main><footer class="footer"><div class="wrap footer-inner"><span>Emirates PTFS · Beyond Borders</span><span>Independent Roblox virtual airline · Website by GK Digital Studios</span></div></footer>
-<script>(()=>{const menu=document.getElementById('menu'),links=document.getElementById('links');if(!menu||!links)return;menu.addEventListener('click',()=>{const open=links.classList.toggle('open');menu.setAttribute('aria-expanded',String(open));menu.setAttribute('aria-label',open?'Close navigation':'Open navigation');});links.addEventListener('click',e=>{if(e.target.closest('a')){links.classList.remove('open');menu.setAttribute('aria-expanded','false');menu.setAttribute('aria-label','Open navigation');}});})();</script>
+
 <script>
 (async()=>{const root=document.getElementById("flightMediaGallery");if(!root)return;try{const response=await fetch("/api/flight-media",{cache:"no-store"});if(!response.ok)throw new Error("Media unavailable");const data=await response.json();const items=data.items||[];root.replaceChildren();if(!items.length){const empty=document.createElement("article");empty.className="feature-card schedule-placeholder";const h=document.createElement("h3");h.textContent="No flight media yet";const p=document.createElement("p");p.textContent="After the next organised flight, the airline team can publish photos and videos here.";empty.append(h,p);root.append(empty);return;}items.forEach(x=>{const card=document.createElement("article");card.className="aircraft-card";if(x.media_type==="image"){const img=document.createElement("img");img.src=x.media_url;img.alt=x.title;img.loading="lazy";card.append(img);}else if(x.media_type==="video"){const video=document.createElement("video");video.src=x.media_url;video.controls=true;video.preload="metadata";video.style.cssText="display:block;width:100%;max-height:300px;background:#171717";card.append(video);}const body=document.createElement("div");const tag=document.createElement("span");tag.className="eyebrow";tag.textContent=x.media_type==="image"?"FLIGHT PHOTO":x.media_type==="video"?"FLIGHT VIDEO":"FLIGHT MEDIA";const title=document.createElement("h3");title.textContent=x.title;const caption=document.createElement("p");caption.textContent=x.caption||"";const meta=document.createElement("p");meta.className="meta";meta.textContent=(x.posted_by_role||"Airline team")+" · "+(x.created_at?new Date(x.created_at).toLocaleDateString():"");body.append(tag,title,caption,meta);if(x.media_type==="link"){const a=document.createElement("a");a.className="action-link";a.href=x.media_url;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Open flight media ↗";body.append(a);}card.append(body);root.append(card);});}catch(error){const empty=document.createElement("div");empty.className="feature-card schedule-placeholder";const h=document.createElement("h3");h.textContent="Flight media is temporarily unavailable";const p=document.createElement("p");p.textContent="Please check again later.";empty.append(h,p);root.replaceChildren(empty);}})();
 </script></body></html>
