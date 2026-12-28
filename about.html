@@ -44,9 +44,30 @@
 .experience-hero{background-image:linear-gradient(90deg,#171717e8,#17171755),url('https://raw.githubusercontent.com/djblessingm-crypto/Emirates-PTFS-Official/main/images/First%20Class%20Flight%20Interior%20_%20Luxury%20Private%20Suites%20%26%20Cabin%20Design.jfif')!important}
 @media(max-width:760px){.page-sections>section{padding:28px!important}.page-sections .section-head{display:block}.page-sections .feature-grid.two,.page-sections .feature-grid.three,.page-sections .split-section,.page-sections .aircraft-grid{grid-template-columns:1fr}.page-sections>.page-hero{min-height:340px}.page-sections .feature-image{height:230px}}
 </style>
-</head>
+<style id="emirates-sitewide-rounded-no-hamburger">
+*,*::before,*::after{border-radius:18px!important}
+button,.action-link,.portal,.btn,.choice{border-radius:999px!important}
+.site-logo{border-radius:14px!important}
+img,video,.aircraft-card,.feature-card,.card,.destination-card,.closing-panel,.page-hero,.content-section,.panel,.note,.route-list{border-radius:22px!important}
+.header .menu{display:none!important}
+.header>.nav{gap:12px!important}
+.header .links{display:flex!important;position:static!important;flex:1 1 auto!important;min-width:0!important;max-width:100%!important;overflow-x:auto!important;overflow-y:hidden!important;flex-wrap:nowrap!important;justify-content:flex-end!important;gap:5px!important;margin-left:12px!important;scrollbar-width:thin;scrollbar-color:rgba(200,169,110,.55) transparent}
+.header .links a{flex:0 0 auto!important;white-space:nowrap!important}
+@media(max-width:1120px){
+ .header>.nav{flex-wrap:wrap!important;justify-content:center!important}
+ .header .brand{width:100%!important;justify-content:center!important}
+ .header .links{width:100%!important;margin:8px 0 0!important;justify-content:flex-start!important}
+ .header .menu{display:none!important}
+}
+@media(max-width:600px){
+ .header{top:8px!important}
+ .header>.nav{width:96%!important;padding:10px!important}
+ .header .links{font-size:9px!important}
+ .header .links a{padding:8px 10px!important}
+}
+</style></head>
 <body>
-<header class="header"><div class="nav"><a class="brand" href="index.html"><img class="site-logo" src="https://upload.wikimedia.org/wikipedia/commons/1/1d/Emirates_Logo.svg" alt="Emirates logo"><span>EMIRATES PTFS<br><small>BEYOND BORDERS</small></span></a><nav class="links" id="links" aria-label="Main navigation"><a href="index.html">Home</a><a href="fleet.html">Fleet</a><a href="destinations.html">Destinations</a><a class="active" href="about.html">Experience</a><a href="community.html">Community</a><a href="schedule.html">Flights</a><a class="portal" href="login.html">Member Portal ↗</a></nav><button class="menu" id="menu" type="button" aria-label="Open navigation" aria-expanded="false">☰</button></div></header>
+<header class="header"><div class="nav"><a class="brand" href="index.html"><img class="site-logo" src="https://upload.wikimedia.org/wikipedia/commons/1/1d/Emirates_Logo.svg" alt="Emirates logo"><span>EMIRATES PTFS<br><small>BEYOND BORDERS</small></span></a><nav class="links" id="links" aria-label="Main navigation"><a href="index.html">Home</a><a href="fleet.html">Fleet</a><a href="destinations.html">Destinations</a><a class="active" href="about.html">Experience</a><a href="community.html">Community</a><a href="schedule.html">Flights</a><a class="portal" href="login.html">Member Portal ↗</a></nav></div></header>
 <main class="wrap page-sections">
 <section class="page-hero experience-hero"><div><div class="eyebrow">BEYOND THE DESTINATION</div><h1>The Emirates Experience.</h1><p>Thoughtful hospitality, organised operations and a connected crew come together to make every virtual journey feel considered from departure to arrival.</p></div></section>
 <section class="content-section"><div class="section-head"><div><div class="eyebrow">01 / HOSPITALITY</div><h2>Service with purpose.</h2></div><p>A welcoming experience starts with clear information, helpful crew and attention to the small details.</p></div><div class="feature-grid two"><article class="feature-card"><h3>A warm welcome</h3><p>Passengers and new members should know where to go, what to expect and how to get support.</p></article><article class="feature-card"><h3>Clear communication</h3><p>Useful updates before, during and after each organised flight.</p></article></div></section>
@@ -55,6 +76,6 @@
 <section class="content-section closing-panel"><div class="eyebrow">04 / OUR PROMISE</div><h2>More than the destination.</h2><p>We aim to create a respectful, reliable and enjoyable aviation community where every member can take part and keep learning.</p><a class="action-link" href="community.html">Explore our community ↗</a></section>
 </main>
 <footer class="footer"><div class="wrap footer-inner"><span>Emirates PTFS · Beyond Borders</span><span>Independent Roblox virtual airline · Website by GK Digital Studios</span></div></footer>
-<script>(()=>{const menu=document.getElementById('menu'),links=document.getElementById('links');if(!menu||!links)return;menu.addEventListener('click',()=>{const open=links.classList.toggle('open');menu.setAttribute('aria-expanded',String(open));menu.setAttribute('aria-label',open?'Close navigation':'Open navigation');});links.addEventListener('click',e=>{if(e.target.closest('a')){links.classList.remove('open');menu.setAttribute('aria-expanded','false');menu.setAttribute('aria-label','Open navigation');}});})();</script>
+
 </body>
 </html>
