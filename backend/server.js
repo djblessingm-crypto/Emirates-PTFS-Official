@@ -152,6 +152,27 @@ async function requireApiSession(req, res, corsHeaders) {
   }
 }
 
+function canonicalRole(value) {
+  const role = String(value || "").trim().toLowerCase().replace(/[_-]+/g, " ").replace(/\\s+/g, " ");
+  const aliases = {
+    "ceo": "chief executive officer",
+    "chief executive officer": "chief executive officer",
+    "ceo & web owner": "chief executive officer",
+    "hr": "hr",
+    "human resources": "hr",
+    "full management": "hr",
+    "founder": "founder",
+    "chm owner": "founder",
+    "vchm": "vchm",
+    "vice chm": "vchm",
+    "chm": "vchm",
+    "coo": "coo",
+    "chief operating officer": "coo",
+    "staff": "staff"
+  };
+  return aliases[role] || (roles[role] ? role : null);
+}
+
 function verifyPassword(password, stored) {
   if (typeof stored !== "string") return false;
   const [salt, hash] = stored.split(":");
@@ -293,8 +314,10 @@ const server = http.createServer(async (req, res) => {
     const accounts = getStaffAccounts();
     if (Object.keys(accounts).length) {
       for (const account of Object.values(accounts)) {
-        if (account && typeof account.role === "string" && roles[account.role] && verifyPassword(input.password, account.passwordHash)) {
-          matchedRole = account.role;
+        const role = account && canonicalRole(account.role);
+        const storedHash = account && (account.passwordHash || account.password_hash || account.hash);
+        if (role && verifyPassword(input.password, storedHash)) {
+          matchedRole = role;
           matchCount += 1;
         }
       }
