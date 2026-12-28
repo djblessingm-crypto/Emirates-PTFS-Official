@@ -267,23 +267,34 @@ const server = http.createServer(async (req, res) => {
     try { input = await readJsonBody(req); }
     catch { return sendJson(res, 400, { error: "Invalid request." }, corsHeaders); }
 
-    const username = typeof input.username === "string" ? input.username.trim().toLowerCase() : "";
-    if (!/^[a-z0-9_]{3,32}$/.test(username) || typeof input.password !== "string" || input.password.length < 8 || input.password.length > 120) {
-      return sendJson(res, 400, { error: "Enter your Roblox username and assigned password." }, corsHeaders);
+    if (typeof input.password !== "string" || input.password.length < 8 || input.password.length > 120) {
+      return sendJson(res, 400, { error: "Enter your assigned staff password." }, corsHeaders);
     }
 
+    // Password-only sign-in: identify the account by checking every stored
+    // staff hash. Passwords must be unique; ambiguous matches are rejected.
     let matchedRole = null;
+    let matchCount = 0;
     const accounts = getStaffAccounts();
     if (Object.keys(accounts).length) {
-      const account = accounts[username];
-      if (account && typeof account.role === "string" && roles[account.role] && verifyPassword(input.password, account.passwordHash)) matchedRole = account.role;
+      for (const account of Object.values(accounts)) {
+        if (account && typeof account.role === "string" && roles[account.role] && verifyPassword(input.password, account.passwordHash)) {
+          matchedRole = account.role;
+          matchCount += 1;
+        }
+      }
     } else {
-      // Temporary backwards compatibility until STAFF_ACCOUNTS is configured in Render.
+      // Backwards compatibility for legacy role-based hashes.
       for (const [role, record] of Object.entries(getHashes())) {
-        if (verifyPassword(input.password, record)) matchedRole = role;
+        if (roles[role] && verifyPassword(input.password, record)) {
+          matchedRole = role;
+          matchCount += 1;
+        }
       }
     }
-    if (!matchedRole || !roles[matchedRole]) return sendJson(res, 401, { error: "Those sign-in details were not recognised." }, corsHeaders);
+    if (matchCount !== 1 || !matchedRole || !roles[matchedRole]) {
+      return sendJson(res, 401, { error: "That password was not recognised. Make sure each staff member has a unique password." }, corsHeaders);
+    }
 
     const token = crypto.randomBytes(32).toString("base64url");
     try {
