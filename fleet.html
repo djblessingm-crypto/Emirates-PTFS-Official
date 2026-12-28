@@ -64,8 +64,29 @@ main{color:var(--ink)!important}
 .cabin-class-copy h3{margin-top:0!important}
 @media(max-width:760px){.cabin-class-card>img{height:210px}}
 </style>
-</head><body>
-<header class="header"><div class="nav"><a class="brand" href="index.html"><img class="site-logo" src="https://upload.wikimedia.org/wikipedia/commons/1/1d/Emirates_Logo.svg" alt="Emirates logo"><span>EMIRATES PTFS<br><small>BEYOND BORDERS</small></span></a><nav class="links" id="links" aria-label="Main navigation"><a href="index.html">Home</a><a href="fleet.html" class="active">Fleet</a><a href="destinations.html">Destinations</a><a href="about.html">Experience</a><a href="community.html">Community</a><a href="schedule.html">Flights</a><a class="portal" href="login.html">Member Portal ↗</a></nav><button class="menu" id="menu" type="button" aria-label="Open navigation" aria-expanded="false">☰</button></div></header>
+<style id="emirates-sitewide-rounded-no-hamburger">
+*,*::before,*::after{border-radius:18px!important}
+button,.action-link,.portal,.btn,.choice{border-radius:999px!important}
+.site-logo{border-radius:14px!important}
+img,video,.aircraft-card,.feature-card,.card,.destination-card,.closing-panel,.page-hero,.content-section,.panel,.note,.route-list{border-radius:22px!important}
+.header .menu{display:none!important}
+.header>.nav{gap:12px!important}
+.header .links{display:flex!important;position:static!important;flex:1 1 auto!important;min-width:0!important;max-width:100%!important;overflow-x:auto!important;overflow-y:hidden!important;flex-wrap:nowrap!important;justify-content:flex-end!important;gap:5px!important;margin-left:12px!important;scrollbar-width:thin;scrollbar-color:rgba(200,169,110,.55) transparent}
+.header .links a{flex:0 0 auto!important;white-space:nowrap!important}
+@media(max-width:1120px){
+ .header>.nav{flex-wrap:wrap!important;justify-content:center!important}
+ .header .brand{width:100%!important;justify-content:center!important}
+ .header .links{width:100%!important;margin:8px 0 0!important;justify-content:flex-start!important}
+ .header .menu{display:none!important}
+}
+@media(max-width:600px){
+ .header{top:8px!important}
+ .header>.nav{width:96%!important;padding:10px!important}
+ .header .links{font-size:9px!important}
+ .header .links a{padding:8px 10px!important}
+}
+</style></head><body>
+<header class="header"><div class="nav"><a class="brand" href="index.html"><img class="site-logo" src="https://upload.wikimedia.org/wikipedia/commons/1/1d/Emirates_Logo.svg" alt="Emirates logo"><span>EMIRATES PTFS<br><small>BEYOND BORDERS</small></span></a><nav class="links" id="links" aria-label="Main navigation"><a href="index.html">Home</a><a href="fleet.html" class="active">Fleet</a><a href="destinations.html">Destinations</a><a href="about.html">Experience</a><a href="community.html">Community</a><a href="schedule.html">Flights</a><a class="portal" href="login.html">Member Portal ↗</a></nav></div></header>
 <main class="wrap page-sections">
 <section class="page-hero fleet-hero"><div><div class="eyebrow">02 / THE FLEET</div><h1>Made for every horizon.</h1><p>Explore the Emirates aircraft represented in our virtual fleet, from long-haul widebodies to iconic aircraft.</p></div></section>
 <section class="content-section"><div class="section-head"><div><div class="eyebrow">01 / AIRCRAFT COLLECTION</div><h2>Aircraft in focus.</h2></div><p>Aircraft imagery below illustrates the types represented on this page. Final PTFS availability and operating assignments should be confirmed by airline management.</p></div><div class="aircraft-grid">
@@ -83,7 +104,5 @@ main{color:var(--ink)!important}
 </div></section>
 <section class="content-section closing-panel"><div class="eyebrow">04 / FLEET INFORMATION</div><h2>Ready for your next flight?</h2><p>Aircraft assignments and confirmed PTFS availability will be published with each organised flight.</p><a class="action-link" href="schedule.html">View flight information ↗</a></section>
 </main><footer class="footer"><div class="wrap footer-inner"><span>Emirates PTFS · Beyond Borders</span><span>Independent Roblox virtual airline · Website by GK Digital Studios</span></div></footer>
-<script>
-(()=>{const menu=document.getElementById('menu'),links=document.getElementById('links');if(!menu||!links)return;menu.addEventListener('click',()=>{const open=links.classList.toggle('open');menu.setAttribute('aria-expanded',String(open));menu.setAttribute('aria-label',open?'Close navigation':'Open navigation');});links.addEventListener('click',e=>{if(e.target.closest('a')){links.classList.remove('open');menu.setAttribute('aria-expanded','false');menu.setAttribute('aria-label','Open navigation');}});})();
-</script>
+
 </body></html>
