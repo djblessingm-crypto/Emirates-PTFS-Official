@@ -64,10 +64,25 @@ function getHashes() {
   catch { return {}; }
 }
 function getStaffAccounts() {
-  try {
-    const accounts = JSON.parse(process.env.STAFF_ACCOUNTS || "{}");
-    return accounts && typeof accounts === "object" && !Array.isArray(accounts) ? accounts : {};
-  } catch { return {}; }
+  // The current Render setup may store the generated username-keyed account
+  // records in STAFF_PASSWORD_HASHES. Prefer STAFF_ACCOUNTS when present,
+  // then accept the same generated structure from STAFF_PASSWORD_HASHES.
+  for (const variableName of ["STAFF_ACCOUNTS", "STAFF_PASSWORD_HASHES"]) {
+    try {
+      const parsed = JSON.parse(process.env[variableName] || "{}");
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) continue;
+      const entries = Object.values(parsed);
+      const isAccountMap = entries.length > 0 && entries.every(account =>
+        account && typeof account === "object" &&
+        typeof account.role === "string" &&
+        typeof account.passwordHash === "string"
+      );
+      if (isAccountMap) return parsed;
+    } catch {
+      // Try the next supported variable/format without logging secret data.
+    }
+  }
+  return {};
 }
 
 function supabaseConfig() {
