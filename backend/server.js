@@ -297,7 +297,7 @@ const server = http.createServer(async (req, res) => {
     let input;
     try { input = await readJsonBody(req); }
     catch { return sendJson(res, 400, { error: "Invalid booking request." }, corsHeaders); }
-    const flights = { "EPTFS-101": { from: "DXB", to: "LHR" }, "EPTFS-102": { from: "DXB", to: "SIN" }, "EPTFS-103": { from: "DXB", to: "BOM" } };
+    const flights = { "UAE220": { from: "MCO", to: "DXB" } };
     const flight = flights[String(input.flightCode || "")];
     const robloxUsername = String(input.robloxUsername || "").trim();
     const discordUsername = String(input.discordUsername || "").trim();
