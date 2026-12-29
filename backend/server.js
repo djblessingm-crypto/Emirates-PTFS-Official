@@ -175,6 +175,20 @@ function canonicalRole(value) {
 
 function verifyPassword(password, stored) {
   if (typeof stored !== "string") return false;
+  // New phone-friendly format: pbkdf2$iterations$saltBase64url$hashBase64url
+  if (stored.startsWith("pbkdf2$")) {
+    const parts = stored.split("$");
+    if (parts.length !== 4) return false;
+    const iterations = Number(parts[1]);
+    if (!Number.isInteger(iterations) || iterations < 200000 || iterations > 1000000) return false;
+    const salt = parts[2];
+    const hash = parts[3];
+    if (!/^[A-Za-z0-9_-]{16,128}$/.test(salt) || !/^[A-Za-z0-9_-]{32,128}$/.test(hash)) return false;
+    const expected = Buffer.from(hash, "base64url");
+    const actual = crypto.pbkdf2Sync(password, Buffer.from(salt, "base64url"), iterations, expected.length, "sha256");
+    return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
+  }
+  // Existing scrypt format remains supported for older accounts.
   const [salt, hash] = stored.split(":");
   if (!salt || !hash || !/^[a-f0-9]+$/i.test(hash)) return false;
   const expected = Buffer.from(hash, "hex");
