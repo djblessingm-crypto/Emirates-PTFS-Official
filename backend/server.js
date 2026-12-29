@@ -293,6 +293,44 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, { status: "online", service: "Emirates PTFS website and staff API" }, corsHeaders);
   }
 
+  if (pathname === "/api/bookings" && req.method === "POST") {
+    let input;
+    try { input = await readJsonBody(req); }
+    catch { return sendJson(res, 400, { error: "Invalid booking request." }, corsHeaders); }
+    const flights = { "EPTFS-101": { from: "DXB", to: "LHR" }, "EPTFS-102": { from: "DXB", to: "SIN" }, "EPTFS-103": { from: "DXB", to: "BOM" } };
+    const flight = flights[String(input.flightCode || "")];
+    const robloxUsername = String(input.robloxUsername || "").trim();
+    const discordUsername = String(input.discordUsername || "").trim();
+    const departureDate = String(input.departureDate || "");
+    const departureTime = String(input.departureTime || "");
+    const cabinClass = String(input.cabinClass || "");
+    const passengerCount = Number(input.passengerCount || 0);
+    const notes = String(input.notes || "").trim();
+    const dateValid = departureDate.length === 10 && departureDate[4] === "-" && departureDate[7] === "-" && !Number.isNaN(Date.parse(departureDate)) && departureDate >= new Date().toISOString().slice(0, 10);
+    const timeValid = departureTime.length === 5 && departureTime[2] === ":" && Number(departureTime.slice(0, 2)) < 24 && Number(departureTime.slice(0, 2)) >= 0 && Number(departureTime.slice(3, 5)) < 60 && Number(departureTime.slice(3, 5)) >= 0;
+    const usernameValid = robloxUsername.length >= 3 && robloxUsername.length <= 30 && robloxUsername.split("").every(ch => /[A-Za-z0-9_]/.test(ch));
+    if (!flight || String(input.departureAirport || "") !== flight.from || String(input.destinationAirport || "") !== flight.to ||
+        !usernameValid || discordUsername.length < 2 || discordUsername.length > 40 ||
+        !dateValid || !timeValid || !["Economy", "Business", "First"].includes(cabinClass) ||
+        !Number.isInteger(passengerCount) || passengerCount < 1 || passengerCount > 4 || notes.length > 500) {
+      return sendJson(res, 400, { error: "Please check the flight, usernames, date, time, cabin class and passenger count." }, corsHeaders);
+    }
+    if (!supabaseConfig()) return sendJson(res, 503, { error: "Booking storage is not configured yet. Please contact the airline team." }, corsHeaders);
+    const bookingReference = "EKPT-" + crypto.randomBytes(4).toString("hex").toUpperCase();
+    try {
+      const response = await supabaseRequest("bookings", {
+        method: "POST", headers: { Prefer: "return=representation" },
+        body: JSON.stringify({ booking_reference: bookingReference, flight_code: input.flightCode, departure_airport: flight.from, destination_airport: flight.to, departure_date: departureDate, departure_time: departureTime, cabin_class: cabinClass, passenger_count: passengerCount, roblox_username: robloxUsername, discord_username: discordUsername, notes, status: "pending" })
+      });
+      const rows = await response.json();
+      if (!Array.isArray(rows) || !rows[0]) throw new Error("Booking insert returned no record.");
+      return sendJson(res, 201, { ok: true, bookingReference }, corsHeaders);
+    } catch (error) {
+      console.error("Booking request save failed:", error.message);
+      return sendJson(res, 503, { error: "We couldn't save your request. The booking database may need its setup SQL applied." }, corsHeaders);
+    }
+  }
+
   if (pathname === "/api/login" && req.method === "POST") {
     const ip = req.socket.remoteAddress || "unknown";
     if (isRateLimited(ip)) {
