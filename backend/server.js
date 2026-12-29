@@ -568,6 +568,22 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (req.method === "GET" || req.method === "HEAD") {
+    // Temporary booking-only public mode: keep the booking flow and staff workspace available,
+    // while routing all other legacy public pages back to the booking form.
+    if (pathname === "/" || pathname === "/index.html") {
+      res.writeHead(302, { Location: "/booking.html", "Cache-Control": "no-store" });
+      return res.end();
+    }
+    const bookingModePages = new Set([
+      "/booking.html", "/schedule.html", "/staff-login.html",
+      "/ceo-dashboard.html", "/founder-dashboard.html", "/staff-dashboard.html",
+      "/vchm-dashboard.html", "/hr-dashboard.html"
+    ]);
+    if (pathname.toLowerCase().endsWith(".html") && !bookingModePages.has(pathname)) {
+      res.writeHead(302, { Location: "/booking.html", "Cache-Control": "no-store" });
+      return res.end();
+    }
+
     // Protect staff dashboard HTML before it is sent to the browser.
     const dashboardRoles = {
       "/ceo-dashboard.html": "chief executive officer",
