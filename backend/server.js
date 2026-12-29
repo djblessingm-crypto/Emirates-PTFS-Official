@@ -331,6 +331,47 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  if (pathname === "/api/bookings" && req.method === "GET") {
+    const session = await requireApiSession(req, res, corsHeaders);
+    if (!session) return;
+    try {
+      const response = await supabaseRequest("bookings?select=id,booking_reference,flight_code,departure_airport,destination_airport,departure_date,departure_time,cabin_class,passenger_count,roblox_username,discord_username,notes,status,created_at&order=created_at.desc&limit=200");
+      return sendJson(res, 200, { bookings: await response.json(), role: session.role, canManage: ["hr","chief executive officer","founder","vchm"].includes(session.role) }, corsHeaders);
+    } catch (error) {
+      console.error("Staff bookings load failed:", error.message);
+      return sendJson(res, 503, { error: "Unable to load bookings. Check the bookings table setup." }, corsHeaders);
+    }
+  }
+
+  if (pathname === "/api/bookings/status" && req.method === "POST") {
+    const session = await requireApiSession(req, res, corsHeaders);
+    if (!session) return;
+    if (!["hr","chief executive officer","founder","vchm"].includes(session.role)) {
+      return sendJson(res, 403, { error: "Your staff role cannot change booking statuses." }, corsHeaders);
+    }
+    let input;
+    try { input = await readJsonBody(req); }
+    catch { return sendJson(res, 400, { error: "Invalid request." }, corsHeaders); }
+    const id = String(input.id || "");
+    const status = String(input.status || "");
+    if (!validId(id) || !["pending","confirmed","declined","cancelled"].includes(status)) {
+      return sendJson(res, 400, { error: "Invalid booking update." }, corsHeaders);
+    }
+    try {
+      const response = await supabaseRequest("bookings?id=eq." + id, {
+        method: "PATCH",
+        headers: { Prefer: "return=representation" },
+        body: JSON.stringify({ status })
+      });
+      const rows = await response.json();
+      if (!rows.length) return sendJson(res, 404, { error: "Booking not found." }, corsHeaders);
+      return sendJson(res, 200, { booking: rows[0] }, corsHeaders);
+    } catch (error) {
+      console.error("Booking status update failed:", error.message);
+      return sendJson(res, 503, { error: "Unable to update this booking." }, corsHeaders);
+    }
+  }
+
   if (pathname === "/api/login" && req.method === "POST") {
     const ip = req.socket.remoteAddress || "unknown";
     if (isRateLimited(ip)) {
